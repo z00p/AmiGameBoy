@@ -720,6 +720,53 @@ gbc_stop:
 .dmg:	move.b	#1,z80_halt		; as Wzonka
 	rts
 
+	IFD	GBC_STATRD
+	IFND	WZ112_TIMER
+	FAIL	GBC_STATRD needs WZ112_TIMER (the CPU's time in the line)
+	ENDC
+; ---- GBC_STATRD (30 Nov 2026): a CPU read of STAT (LDH A,($41), LD A,($FF00+C) with C = $41)
+; sees the mode at the read's dot in the line, as the hardware draws it: mode 2 for dots 0-79,
+; mode 3 for the next 172 dots plus SCX mod 8, mode 0 to dot 455. (No object or window penalty
+; in mode 3: its shortest length.) The stored STAT keeps the sweep model's mode (2,3,3,0,0) for
+; everything else: interrupts, the renderer, HDMA, VRAM locking. CGB mode, LCD on, LY 0-143 only;
+; otherwise the stored byte. The sweep model's STAT is 2 for M-cycles 0-22 of the line, 3 for
+; 23-68 and 0 for 69-113 (twice these in double speed): the hardware's HBlank starts at 63
+; and lasts 51 (Shantae's STAT-checked VRAM copy writes two bytes a line there, one here: 28
+; frames late by the title, docs/rom8m-log.md). In: d7.l = $FF41's offset from a2, a5 the cycles
+; left. Out: d3.b = the byte, then the next instruction.
+	cnop	0,4
+gbc_statrd:
+	move.b	(a2,d7.l),d3		; STAT as stored
+	tst.b	gbc_mode
+	beq.s	.x
+	btst.b	#7,-1(a2,d7.l)		; LCDC bit 7: LCD off, as stored
+	beq.s	.x
+	cmp.b	#144,3(a2,d7.l)		; LY 144-153: as stored (mode 1)
+	bcc.s	.x
+	move.b	2(a2,d7.l),d7		; SCX mod 8
+	and.w	#7,d7
+	add.w	#80+172,d7		; d7 = the dot mode 3 ends at (upper word 0)
+	jsr	wz_now			; d6 = the CPU's time (M-cycles)
+	sub.l	gbc_lstart,d6
+	bmi.s	.x0
+	tst.b	gbc_double
+	bne.s	.dd
+	add.l	d6,d6			; 4 dots an M-cycle (2 in double speed)
+.dd:	add.l	d6,d6
+	cmp.l	#456,d6
+	bcc.s	.x0			; (past the line's end: as stored)
+	and.b	#$fc,d3
+	cmp.w	d7,d6
+	bcc.s	.x0			; mode 0
+	addq.b	#2,d3
+	cmp.w	#80,d6
+	bcs.s	.x0			; mode 2
+	addq.b	#1,d3			; mode 3
+.x0:	moveq	#$41,d7
+	or.w	#$ff00,d7
+.x:	fetch_next_i
+	ENDC
+
 	SECTION	gbcdata,DATA
 gbc_bootpal:	; BG palette RAM at the hand-over (Mesen 2's CGB boot ROM)
 	dc.b	$ff,$ff,$ff,$7f,$00,$00,$ff,$7f,$ff,$ff,$b7,$7b,$00,$00,$4f,$77
@@ -776,3 +823,7 @@ gbc_bgpal:	ds.b	64		; BG palette RAM
 gbc_obpal:	ds.b	64		; OBJ palette RAM
 gbc_vram:	ds.b	$4000		; VRAM banks 0 and 1 as they are
 gbc_wram:	ds.b	$8000		; WRAM banks (1-7 used; the selected one is in the flat block)
+	IFD	GBC_STATRD
+	cnop	0,4
+gbc_lstart:	ds.l	1		; GBC_STATRD: the M-cycle time the line began (wz_tend at sweep 0)
+	ENDC

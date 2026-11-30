@@ -1,5 +1,83 @@
 # Changes
 
+## 2.7
+
+AmiGameBoy 2.7, community version: a Game Boy and Game Boy Color emulator for AGA
+Amigas, on the AGA screen or a graphics board. By Juan Antonio Gómez Gálvez
+(AmiGameBoy: menu and display), Ville Helin (Wzonka-Lad: the Game Boy engine)
+and z00p (community version: sound, Game Boy Color, Super Game Boy). Also on
+Aminet: misc/emu/AmiGameBoyCE.lha.
+
+**New**
+- **RTG screen mode choice** (RTG): the screen mode games play in can be
+  picked. Display > RTG mode > Pick mode... opens a screen mode requester with
+  the modes the program can use; Automatic goes back to the program's own
+  choice. Kept as RtgMode in AmiGameBoy.config, written when picked.
+  RTGMODE=800x600 (or AUTO, or a $ModeID) as a ToolType or Shell word wins
+  over the file. A mode that will not open falls back to Automatic, and the
+  menu's screen title says so. The big menu keeps its own size.
+- **Display menu** (RTG): a new pull-down menu after Options holds the
+  picture settings: Black Border, Screen mode on Exit, Video Emulation; LCD
+  Colours, Super Game Boy; Bezel, Scanlines, Scanline style; RTG mode. Options
+  keeps the rest. Each submenu opens beside its item. The big menu's Screen
+  Options is as in 2.6: there is no mode row in it.
+- **Big menu** (RTG): full-size close and depth gadgets in the window title
+  bars; the close gadget still asks before quitting. The main window reaches
+  down to a small margin above the foot of the screen, its rows spread out
+  evenly, where 2.6 left an empty band under the buttons.
+- **Cartridges over 2 MB** (AGA and RTG): 4 MB colour cartridges such as
+  Shantae and Donkey Kong Country load and play, battery saves included. The
+  limit is 8 MB, the most an MBC5 cartridge can address. A 4 MB cartridge
+  needs about 16.5 MB of free memory. AGA 030 keeps the 2 MB limit.
+
+**Fixes**
+- **LCD status timing** (AGA and RTG, Game Boy Color games): a game that reads
+  the LCD status to wait for the gap at the end of a line now sees the gap
+  start where the hardware starts it. It used to start late, so games that
+  copy graphics in that gap copied less on each line and fell behind: Shantae
+  is one.
+- **Name field** (all three programs): the menu's Name shows the cartridge's
+  title only. Colour cartridges showed a stray "À" at the end (the Game Boy
+  Color flag), and some showed the bytes after the title (Donkey Kong Country:
+  "DK COUNTRY BDDE").
+
+**Upgrading from 2.6**: unpack over it. AmiGameBoy.config and the saves are
+kept. The RtgMode line is added the first time a mode is picked.
+
+**Requirements**: as 2.6. AGA and AmigaOS 3.0 or later. AGA 030: 68020 or
+better, a 68030/50 for full speed. AGA and RTG: a PiStorm-class machine; RTG
+also needs Picasso96 and a 16-bit screen mode. Memory: about four times the
+cartridge's size plus 256 KB.
+
+**Known issues**: none.
+
+**Tried on real hardware**: an A1200 with a PiStorm (AGA and RTG, HDMI 1080p
+60): the RTG mode choice (960x540 picked, kept after Save Prefs and a
+restart); the big menu's title gadgets, layout and Display menu; Shantae on
+AGA and RTG from the logo to the inventory, with a battery save; Petris,
+Infinity and Wario Land 3 with the LCD status fix; the Name field.
+
+**Tested in WinUAE**: the RTG mode choice (Shell word, ToolType, config, a mode
+that fails to open, Super Game Boy border in a chosen mode); the menus at 1080
+and 720; Donkey Kong Country, Shantae and other 4 MB cartridges; with the new parts
+left out the programs are byte for byte those of 2.6.
+
+**Install**: unpack AmiGameBoy-2.7.lha and start AGA, AGA 030 or RTG in the
+AmiGameBoy drawer. ReadMe.txt and AmiGameBoy.guide have the keys, the pad, the
+settings and the saves. No games are included: use cartridge images you may
+legally have.
+
+**Credits**: Juan Antonio Gómez Gálvez (AmiGameBoy: menu and display), Ville
+Helin (Wzonka-Lad: the Game Boy engine) and z00p (community version, sound,
+Game Boy Color, Super Game Boy, big menu); Multivac (icons and graphics in
+Juan's original), Ventzislav Tzvetkov (later small fixes to Wzonka-Lad),
+Afrotechmods / FAmiga (CD32 pad read).
+
+**Problems**: please open an issue with the game, the program (AGA, AGA 030 or
+RTG), your machine and what you saw.
+
+SHA-256 of AmiGameBoy-2.7.lha: 8da52a440b35b830993cdd3121287a6861e012a3c70bccb42d89da239eb4a57c
+
 ## 2.6
 
 AmiGameBoy 2.6, community version: a Game Boy and Game Boy Color emulator for AGA

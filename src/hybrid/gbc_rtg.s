@@ -88,7 +88,13 @@ gbc_rtg_open:
 	move.l	d0,d6
 	move.l	d4,d5
 	bra.w	.next
-.done:	cmp.l	#-1,d5
+.done:
+	IFD	GBC_RTGMODE		; 2.7: the user's mode instead, when there is one (rtgchoice.s)
+	move.l	d5,gbc_mdauto0
+	jsr	gbc_mdplay
+.mdre:
+	ENDC
+	cmp.l	#-1,d5
 	beq.w	.x
 	move.l	d5,gbc_rmode
 	move.l	d5,d4
@@ -108,6 +114,15 @@ gbc_rtg_open:
 	move.l	gbc_rsth+4,d0		; double buffer: twice the height
 	add.l	d0,d0
 	move.l	d0,gbc_rsth+4
+	IFD	GBC_MDFAILTEST		; test: the chosen mode's screen "does not open" once
+	tst.b	gbc_mdused
+	beq.s	.nft
+	tas	gbc_mdfaked
+	bne.s	.nft
+	moveq	#0,d0
+	bra.w	.mdno
+.nft:
+	ENDC
 	sub.l	a0,a0
 	lea	gbc_rtags,a1
 	move.l	gbc_rint,a6
@@ -122,8 +137,18 @@ gbc_rtg_open:
 	lea	gbc_rtags,a1
 	move.l	gbc_rint,a6
 	jsr	-612(a6)		; OpenScreenTagList
+	IFD	GBC_RTGMODE
+.mdno:	move.l	d0,gbc_rscr
+	bne.s	.mdok
+	jsr	gbc_mdfail		; the chosen mode did not open: NE, the automatic one now
+	beq.w	.x
+	move.l	gbc_mdauto0,d5
+	bra.w	.mdre
+.mdok:
+	ELSE
 	move.l	d0,gbc_rscr
 	beq.w	.x
+	ENDC
 	IFND	GBC_NODBUF
 	bra.s	.sb
 .db:	st	gbc_rdbuf
@@ -226,6 +251,9 @@ gbc_rtg_open:
 	bne.s	.hd
 	clr.b	gbc_rhid
 .hd:	st	gbc_rtg_on
+	IFD	GBC_MDTEST		; test: GB:AmiGB.mdtest (rtgchoice.s)
+	jsr	gbc_mdrep
+	ENDC
 .x:	movem.l	(sp)+,d0-d7/a0-a6
 	rts
 .attr:	move.l	d4,d0			; P96 GetModeIDAttr(d4, d1)
@@ -1182,4 +1210,7 @@ gbc_rkoff:	dc.b	"OFF",0
 
 	IFD	GBC_BIGMENU
 	include	"bigmenu.s"		; the big RTG menu (prototype, 24 Nov 2026)
+	ENDC
+	IFD	GBC_RTGMODE
+	include	"rtgchoice.s"		; 2.7: the RTG screen mode for play (RTGMODE=, Pick mode...)
 	ENDC

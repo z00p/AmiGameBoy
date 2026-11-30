@@ -435,6 +435,9 @@ input_time:	movem.l	d0-d6/a0-a6,-(SP)
 
 no_input_this_time:
 		IFLE	Z80_MODE
+		IFD	GBC_STATRD			;AmiGameBoy GBC_STATRD (gbc.s): when
+		move.l	wz_tend,gbc_lstart		;this line started, for STAT reads.
+		ENDC
 		IFD	WZ112_TIMER			;AmiGameBoy WZ112_TIMER (wz112.s): the
 		IFD	WZ112_TSWEEP			;same 14/16 bytes.
 		jsr	wz_ts03

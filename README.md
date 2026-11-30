@@ -1,6 +1,6 @@
 # AmiGameBoy
 
-**AmiGameBoy 2.6, community version** (27 November 2026). Download: the LhA archive on the [Releases](https://github.com/z00p/AmiGameBoy/releases) page, or Aminet misc/emu/AmiGameBoyCE.lha.
+**AmiGameBoy 2.7, community version** (30 November 2026). Download: the LhA archive on the [Releases](https://github.com/z00p/AmiGameBoy/releases) page, or Aminet misc/emu/AmiGameBoyCE.lha.
 
 AmiGameBoy is a Game Boy and Game Boy Color emulator for AGA Amigas, in
 68020+ assembly. It plays .gb and .gbc cartridges with sound, battery
@@ -38,13 +38,14 @@ AGA 030 is the program to start now (AGA is the colour one).
   speed. AGA and RTG: a much faster machine (a PiStorm runs colour
   games at full speed).
 - RTG: Picasso96 and a 16-bit screen mode. The program picks the mode
-  itself (960x540 first, then 640x480, then the smallest that fits).
+  itself (960x540 first, then 640x480, then the smallest that fits),
+  or plays in the one picked in Display > RTG mode (see The menu).
   The big menu needs a 1920x1080 or 1280x720 Picasso96 mode and the
   graphics memory for a screen of it; without them the menu is the
   classic one.
-- Memory: about twice the size of the cartridge plus 256 KB, fast RAM
-  for preference (a 1 MB cartridge needs about 2.3 MB free). The RTG
-  program takes about 100 KB more.
+- Memory: about four times the size of the cartridge plus 256 KB, fast
+  RAM for preference (a 1 MB cartridge needs about 4.3 MB free, a 4 MB
+  one about 16.5 MB). The RTG program takes about 100 KB more.
 - asl.library (part of AmigaOS).
 
 ## Starting a game
@@ -53,7 +54,9 @@ cartridge, then Power ON. The Insert requester lists drawers and .gb /
 .gbc files only; change the pattern in the requester to see other names.
 
 Shell: AGA game.gb (or AGA 030, or RTG, in quotes when the name has a
-space: "AGA 030" game.gb)
+space: "AGA 030" game.gb). RTG also takes RTGMODE=AUTO, RTGMODE=800x600
+or RTGMODE=$<ModeID> on the line or as a ToolType of its icon: the
+screen mode games play in, which wins over the RtgMode line.
 
 Project icons: give a cartridge an icon whose default tool is one of
 the programs (with its path); a double click then starts the game.
@@ -92,14 +95,14 @@ CD32 pad in port 2:
 ## The settings file
 Each program writes the file AmiGameBoy.config beside itself the first
 time it starts, and reads it each time it starts. Edit it with any text
-editor; delete it to get the defaults back. Bezel and Scanlines (with
-Scanline style) are in the RTG program's Options menu too, and LCD
-Colours and Super Game Boy in the AGA and RTG programs' Options menu:
-a tick there changes the line in the file (the bezel shows from the
-next Continue, Super Game Boy from the next Power ON). In the RTG big
-menu, Surround, Scanlines and Style in Screen Options set the same
-lines (see The menu). The menu's Screen setting writes the Pacing
-line. One setting a line:
+editor; delete it to get the defaults back. LCD Colours and Super Game
+Boy are in the AGA program's Options menu too, and in the RTG program's
+Display menu with Bezel, Scanlines, Scanline style and RTG mode: a tick
+there changes the line in the file (the bezel shows from the next
+Continue, Super Game Boy from the next Power ON). In the RTG big menu,
+Surround, Scanlines and Style in Screen Options set the same lines (see
+The menu). The menu's Screen setting writes the Pacing line. One
+setting a line:
 
 ```
   Pacing = 60 Hz  all programs: 60 Hz plays at full speed with one
@@ -147,6 +150,10 @@ line. One setting a line:
                  saved by Save Prefs. Without the line, Save Prefs' one.
   Menu = Classic RTG: the classic menu even where the big one would
                  open. Not in the file unless you add it.
+  RtgMode = Auto RTG: the screen mode games play in. Auto lets the
+                 program pick; a mode picked in Display > RTG mode is
+                 written as its $ModeID (800x600 works too). RTGMODE=
+                 on the Shell line or as a ToolType wins over it.
 ```
 
 CD32 pads tried on an A1200: a KTRL CD32 with "CD32 pad"; a Mega Multi
@@ -167,8 +174,9 @@ round it (on RTG in place of the screen surround). The whole border is
 on the screen (on RTG the game is drawn a size smaller where it would
 not fit).
 
-Options menu, Super Game Boy: ticked (the default) is Auto, unticked
-is Off, the plain Game Boy look. The tick writes the line
+Options menu (RTG: Display menu), Super Game Boy: ticked (the default)
+is Auto, unticked is Off, the plain Game Boy look. The tick writes the
+line
 Super Game Boy = Auto (or Off) in AmiGameBoy.config and counts from
 the next Power ON. In the big menu, Surround sets the bezel and Super
 Game Boy together (see The menu), and the ticks keep in step: ticking
@@ -201,11 +209,27 @@ from inside a game.
 LCD fade is the choice of palette for mono games: Grey, Green, Blue or
 Red. Save Prefs writes the settings to S:AmiGameBoy.prefs.
 
+Display menu (RTG): the picture settings, after the Options menu:
+Black Border, Screen mode on Exit and Video Emulation (Juan's, greyed
+as in his original); LCD Colours and Super Game Boy; Bezel, Scanlines
+and Scanline style; RTG mode. The AGA programs keep these in the
+Options menu.
+
+RTG mode (Display menu): the screen mode games play in. The item shows
+the mode in use, or Automatic. Pick mode... opens a screen mode
+requester with the modes the program can use; Automatic goes back to
+the program's own choice (960x540 first, then 640x480, then the
+smallest that fits). The choice is written to AmiGameBoy.config at once
+(RtgMode line) and used the next time the game screen opens. A mode
+that will not open is passed over for Automatic, and the menu's screen
+title says so.
+The menu itself keeps its own screen.
+
 Big menu (RTG): with a 1920x1080 Picasso96 mode, else a 1280x720 one,
 the RTG program opens the menu on a screen of that size: the same menu
 in a 4:3 area at the top of the screen, drawn at the screen's own
 sharpness with a clear font and a redrawn logo and controller pictures.
-Games play in the same screen modes as before. Without either mode,
+Games play in the mode set by RTG mode (above). Without either mode,
 or with the line Menu = Classic in AmiGameBoy.config, the menu is the
 classic one. The mouse pointer keeps its normal size (small at
 1920x1080).
@@ -226,9 +250,10 @@ Emulation Speed box (never active):
   Style      the scanline style (Hard 25%, 50%, 75%, Blended light,
              Blended, Blended strong), the ScanlineStyle line.
 ```
-All three follow the Options menu and the other way round. In the
-RTG classic menu, Scanline style is in the Options menu and Style
-takes the place of the Refresh row.
+All three follow the Display menu and the other way round. In the
+RTG classic menu, Scanline style is in the Display menu and Style
+takes the place of the Refresh row. The big menu's windows have
+full-size close and depth gadgets in their title bars.
 
 Joy type (RTG, big and classic menu): the one you pick is kept at once
 in AmiGameBoy.config (Joy type line) and comes back the next time the
@@ -237,7 +262,7 @@ program starts, without Save Prefs.
 ## Not supported
 - AGA 030: Game Boy Color-only cartridges (refused with a message);
   dual-mode cartridges run in mono.
-- Cartridges over 2 MB (refused).
+- Cartridges over 8 MB (AGA and RTG) or over 2 MB (AGA 030): refused.
 - The link cable, the Game Boy Camera and the Game Boy Printer.
 - AGA 030: Super Game Boy features. AGA and RTG: the Super Game Boy's
   own sound, and players 3 and 4 in its multi-player games.
@@ -302,6 +327,12 @@ Version 2.6 plays at 60 Hz by default (50 Hz and PAL Smooth in the
 Screen setting), brings the Super Game Boy to the AGA program, the
 seven scanline styles to RTG and Wzonka-Lad 1.12's fixes, and fixes
 the black screen in Castlevania Legends.
+Version 2.7 lets the RTG program play in a screen mode of your choice,
+moves the picture settings to a Display menu in the RTG program, gives
+the big menu full-size title bar gadgets and a layout that fills the
+screen, loads 4 MB cartridges on AGA and RTG, fixes the LCD status
+timing of Game Boy Color games (Shantae) and shows only the title in
+the Name field.
 
 ## Source and building
 
@@ -310,7 +341,8 @@ Licence: GNU GPL version 2 (COPYING). The CD32 pad reader
 (src/hybrid/cd32pad.s, and cd32read.s with FAmiga's changes by
 Afrotechmods) is under the MIT licence (src/hybrid/cd32pad.LICENSE), and
 so is the big RTG menu kit (src/hybrid/rtgmenu.s, rtgmenu_data.s and the
-fonts data/rmfont_*.bin, data/rmmark_*.bin: src/hybrid/rtgmenu.LICENSE).
+fonts data/rmfont_*.bin, data/rmmark_*.bin) with the RTG mode choice
+(src/hybrid/rtgmode.s, rtgmode_data.s): src/hybrid/rtgmenu.LICENSE.
 
   src/                 Juan Antonio Gómez Gálvez's AmiGameBoy (menu,
                        GadToolsBox window code, graphics in data/)

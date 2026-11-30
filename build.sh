@@ -7,6 +7,15 @@
 # Extra assembler switches: VASMDEFS="-DAutoExit=600" sh build.sh embed roms/x.gb
 cd "$(dirname "$0")" && mkdir -p build run
 defs="$VASMDEFS"; out=build/AmiGameBoy
+# BUILDNAME="2.7 Menu Trim" sh build.sh rel: a test build's name in the menu's window and screen
+# titles ("AmiGameBoy 2.7 Menu Trim", src/hybrid/menu.s HY_BNAME), so a test build can be told
+# from a release. Unset (releases): the titles as before, byte for byte.
+if [ -n "$BUILDNAME" ]; then
+  case "$defs" in *HY_BNAME*) ;; *)
+    printf 'HyWTitle:\tdc.b\t"AmiGameBoy %s",0\nHySTitle:\tdc.b\t"AmiGameBoy %s"\n' "$BUILDNAME" "$BUILDNAME" > build/bname.i
+    defs="$defs -DHY_BNAME -I../../build" ;;
+  esac
+fi
 if [ "$1" = embed ]; then
   [ -f "$2" ] || { echo "no ROM: $2"; exit 1; }
   python tools/embed_rom.py "$2" build/embed.bin || exit 1
@@ -52,16 +61,41 @@ if [ "$1" = rel ]; then  # the 2.0 release programs: sh build.sh rel [dir] -> di
   sgbaga="-DSGB_AGA -DSGB_P2 -DHY_FIX251"; [ "${SGBAGA-1}" = "" ] && sgbaga=""
   if [ "${WZ-x}" = "" ]; then p26=""; sgbaga=""; fi
   com="$com $p26"
-  VASMDEFS="$com $wz $sgbaga -DHY_GBC -DGBC_RENDER -DGBC_AGA -DHY_WAVERST -DGBC_STATWR -DGBC_APEN0=0 -DHY_DIWFRAC=2 -DGBC_CCOPT -DGBC_CCDEF -DGBC_CCMENU" sh build.sh hymenu "$d/AGA" || exit 1
+  # 2.7 (30 Nov 2026), AGA and RTG (the AGA 030 program is mono and keeps 2 MB):
+  # HY_ROM8M: carts over 2 MB, up to the 8 MB an MBC5 can address (docs/rom8m-log.md);
+  # GBC_STATRD: STAT reads see the mode at their dot in the line (src/engine/gbc.s gbc_statrd,
+  # docs/rom8m-log.md: Shantae). ROM8M= / STATRD= leave one out; V27= or WZ= leave both out
+  r8=${ROM8M-"-DHY_ROM8M"}; [ "$r8" = 1 ] && r8="-DHY_ROM8M"
+  srd=${STATRD-"-DGBC_STATRD"}; [ "$srd" = 1 ] && srd="-DGBC_STATRD"
+  # 2.7 Polish (30 Nov 2026), all three programs: GBC_NAMEFIX, the Name field as the header has it
+  # (src/hybrid/namefix.s: no CGB flag shown as a last character)
+  nfx="-DGBC_NAMEFIX"
+  # 2.7 release candidate (30 Nov 2026): the 2.7 version text (HY_REL27: titles and About)
+  r27="-DHY_REL27"
+  if [ "${V27-x}" = "" ] || [ "${WZ-x}" = "" ]; then r8=""; srd=""; nfx=""; r27=""; fi
+  com="$com $nfx $r27"
+  VASMDEFS="$com $r8 $srd $wz $sgbaga -DHY_GBC -DGBC_RENDER -DGBC_AGA -DHY_WAVERST -DGBC_STATWR -DGBC_APEN0=0 -DHY_DIWFRAC=2 -DGBC_CCOPT -DGBC_CCDEF -DGBC_CCMENU" sh build.sh hymenu "$d/AGA" || exit 1
   VASMDEFS="$com $wz030 -DHY_DIWFRAC=2" sh build.sh hymenu "$d/AGA 030" || exit 1
-  # 2.5: the RTG big menu (1920x1080, else 1280x720, else the classic menu)
-  big="-DGBC_BIGMENU -DGBC_BIG43 -DGBC_BIGFONT=1 -DGBC_BIGSIZE=1080 -DGBC_BIGLAYOUT -DGBC_BIGHIRES"
+  # 2.5: the RTG big menu (1920x1080, else 1280x720, else the classic menu); BIGSIZE=720: a 720 test
+  big="-DGBC_BIGMENU -DGBC_BIG43 -DGBC_BIGFONT=1 -DGBC_BIGSIZE=${BIGSIZE-1080} -DGBC_BIGLAYOUT -DGBC_BIGHIRES"
   joy="-DGBC_JOYCFG"   # Joy type kept in AmiGameBoy.config; joy="" leaves it out (Juan's prefs only)
   fix=${FIX-"-DHY_FIX251"}   # after 2.5: SGB VRAM transfers per tile row (Arcade Classic No. 1); FIX= sh build.sh rel = the 2.5 release
   # 2.6: Arnold's seven scanline settings on the RTG screen (src/hybrid/scanlines.s, 27 Nov 2026).
   # SCAN= leaves them out; WZ= does too (so WZ= is still 2.5.1 and FIX= WZ= still 2.5)
   scan=${SCAN-${WZ-"-DGBC_RSTYLE"}}
-  VASMDEFS="$com -DHY_GBC -DGBC_RENDER -DGBC_RTG -DGBC_RTGMENU -DGBC_RPTR -DGBC_BLEND -DGBC_RBEZ -DGBC_RSCAN     -DGBC_RBEZON -DHY_WAVERST -DGBC_STATWR -DGBC_RMENU -DGBC_CCOPT -DGBC_CCDEF -DGBC_CCMENU -DSGB -DSGB_P2 $big $joy $fix $wz $scan" sh build.sh hymenu "$d/RTG" || exit 1
+  # 2.7 (30 Nov 2026): full-size close and depth gadgets in the big menu's title bars
+  # (src/hybrid/biggads.s); the RTG screen mode for play: RTGMODE=, the menu's Mode line, the
+  # config's RtgMode (src/hybrid/rtgchoice.s). V27= : none of the 2.7 changes (the 2.6 release,
+  # byte for byte)
+  # 2.7 Menu Trim (30 Nov 2026, after the A1200 test of the first pass): no Mode row in the big
+  # menu (the pull-down item, RTGMODE= and the config keep the choice); a Display menu after
+  # Options with the picture's items (src/hybrid/dispmenu.s)
+  # 2.7 Polish (A1200 photos of the Menu Trim build): the Display submenus at their item's right
+  # edge (GBC_SUBPOS, dispmenu.s); the big menu's main window stretched 9/8 down to the screen's foot,
+  # the space shared out evenly (GBC_BIGFILL, bigmenu.s)
+  v27=${V27-"-DGBC_BIGGADS -DGBC_RTGMODE -DGBC_MDNOROW -DGBC_DISPMENU -DGBC_SUBPOS -DGBC_BIGFILL"}
+  if [ "${WZ-x}" = "" ]; then v27=""; fi
+  VASMDEFS="$com $r8 $srd -DHY_GBC -DGBC_RENDER -DGBC_RTG -DGBC_RTGMENU -DGBC_RPTR -DGBC_BLEND -DGBC_RBEZ -DGBC_RSCAN     -DGBC_RBEZON -DHY_WAVERST -DGBC_STATWR -DGBC_RMENU -DGBC_CCOPT -DGBC_CCDEF -DGBC_CCMENU -DSGB -DSGB_P2 $big $joy $fix $wz $scan $v27" sh build.sh hymenu "$d/RTG" || exit 1
   exit 0
 fi
 if [ "$1" = hymenu ]; then  # hybrid with Juan's menu, no cartridge inside: sh build.sh hymenu [out]

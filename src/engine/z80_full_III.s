@@ -8161,6 +8161,12 @@ z80_optc_CBEF:	subq.l	#2,a5					;less cycles.
 z80_optcode_F0:	move.w	#$ff00,d7				;custom registers.
 		subq.l	#3,a5
 		move.b	(a0)+,d7
+		IFD	GBC_STATRD
+		cmp.b	#$41,d7					;AmiGameBoy GBC_STATRD: STAT at the
+		bne.s	z80_f0_nst				;read's dot (gbc.s).
+		jmp	gbc_statrd
+z80_f0_nst:
+		ENDC
 		IFD	WZ112_TIMER
 		IFD	WZ112_APURD
 		cmp.b	#$40,d7					;(WZ112_APURD: and $FF10-$FF3F)
@@ -8243,6 +8249,12 @@ z80_optc_CBF1:	subq.l	#2,a5					;less cycles.
 z80_optcode_F2:	move.w	#$ff00,d7				;custom registers.
 		subq.l	#2,a5					;less cycles.
 		move.b	d1,d7					;offset.
+		IFD	GBC_STATRD
+		cmp.b	#$41,d7					;AmiGameBoy GBC_STATRD (as F0).
+		bne.s	z80_f2_nst
+		jmp	gbc_statrd
+z80_f2_nst:
+		ENDC
 		IFD	WZ112_TIMER
 		IFD	WZ112_APURD
 		cmp.b	#$40,d7					;(WZ112_APURD: and $FF10-$FF3F)

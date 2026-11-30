@@ -400,6 +400,9 @@ gbc_rsmsync:
 	lsl.w	#8,d0
 	lsl.w	#3,d0
 	or.w	#(RM_STYITEM<<5)|RM_OPTIONS,d0
+	IFD	GBC_DISPMENU		; 2.7: in the Display menu now (dispmenu.s)
+	jsr	dm_code
+	ENDC
 	move.l	MainMenuMenus,a0
 	jsr	-$90(a6)		; ItemAddress
 	tst.l	d0

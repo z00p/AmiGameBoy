@@ -82,7 +82,11 @@ HyPadCfg:
 	tst.l	d5
 	ble.s	.read
 	lea	(a0,d5.l),a1
+	IFD	GBC_RTGMODE		; (further away with gbc_mdcfg's call below)
+	bsr.w	HyPadParse
+	ELSE
 	bsr.s	HyPadParse
+	ENDC
 	IFD	HY_BEZHOOK		; the other settings in the same text (bezel.s)
 	move.l	sp,a0
 	jsr	HyCfgExtra
@@ -120,6 +124,10 @@ HY_RCFG	SET	1
 	IFD	SGB_2P			; "Pad 2 = CD32 pad | KTRL CD32+": port 1 (sgb.s)
 	move.l	sp,a0
 	jsr	sgb_padcfg
+	ENDC
+	IFD	GBC_RTGMODE		; "RtgMode = Auto | $<ModeID> | <w>x<h>" (rtgchoice.s)
+	move.l	sp,a0
+	jsr	gbc_mdcfg
 	ENDC
 .read:	lea	PADBUF(sp),sp
 	bra.s	.done

@@ -85,6 +85,11 @@ gbc_rmsync:
 	jsr	bm_stytest
 	ENDC
 	ENDC
+	IFD	GBC_BIGGADS
+	IFD	GBC_TBTEST		; test: the big menu's title bar gadgets clicked (biggads.s)
+	jsr	bm_tbtest
+	ENDC
+	ENDC
 .x:	movem.l	(sp)+,d0-d3/a0-a2/a6
 	rts
 .tick:	bsr.s	gbc_rmitem
@@ -99,6 +104,9 @@ gbc_rmsync:
 gbc_rmitem:
 	lsl.w	#5,d0
 	or.w	#$f800|RM_OPTIONS,d0	; no sub-item
+	IFD	GBC_DISPMENU		; 2.7: the item where it is now (dispmenu.s)
+	jsr	dm_code
+	ENDC
 	move.l	MainMenuMenus,a0
 	jsr	-$90(a6)		; ItemAddress
 	move.l	d0,a0
@@ -275,6 +283,15 @@ gbc_rmsave:
 	subq.l	#1,a4
 .pc:
 	ENDC
+	IFD	GBC_RTGMODE		; the RtgMode line: its comment first (rtgchoice.s)
+	cmp.l	#gbc_mdkeyw,a3
+	bne.s	.mc
+	lea	gbc_mdcmt,a0
+.mc1:	move.b	(a0)+,(a4)+
+	bne.s	.mc1
+	subq.l	#1,a4
+.mc:
+	ENDC
 	IFD	GBC_JOYCFG		; the Joy type line: its comment first (bigmenu.s)
 	cmp.l	#bm_joyname,a3
 	bne.s	.ac
@@ -311,6 +328,13 @@ gbc_rmsave:
 	move.l	(sp)+,$b8(a5)
 	rts
 .value:
+	IFD	GBC_RTGMODE		; 24: the RTG play mode's value (rtgchoice.s gbc_mdval)
+	cmp.b	#24,d7
+	bcs.s	.vm
+	lea	gbc_mdval,a5
+	bra.w	.v1
+.vm:
+	ENDC
 	IFD	GBC_RSTYLE		; 16-21: the scanline style's words (scanlines.s)
 	cmp.b	#16,d7
 	bcs.s	.vy

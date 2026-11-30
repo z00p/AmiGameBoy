@@ -21,10 +21,10 @@ There are three programs:
             Super Game Boy's colours and borders, for fast machines
             (PiStorm, BigMig, 68060 cards).
   AGA 030   Game Boy only, for an A1200 with a 68030/50.
-  RTG       Game Boy and Game Boy Color on a 16-bit Picasso96 screen,
-            with a screen surround, the Super Game Boy's colours
-            and borders for cartridges made for it, and a big menu
-            on 1920x1080 and 1280x720 screens.
+  RTG       Game Boy and Game Boy Color on a 16-bit Picasso96 screen
+            in a mode of your choice, with a screen surround, the
+            Super Game Boy's colours and borders for cartridges made
+            for it, and a big menu on 1920x1080 and 1280x720 screens.
 
 History
 -------
@@ -34,6 +34,13 @@ on. This community version, released with his consent, keeps his menu
 and his AGA display and runs the games on the Game Boy engine of
 Wzonka-Lad by Ville Helin (GPL-2).
 
+2.7   RTG: the screen mode games play in can be picked (Display >
+      RTG mode, RtgMode in AmiGameBoy.config, RTGMODE= as a ToolType);
+      a Display menu holds the picture settings; full-size title bar
+      gadgets and a layout that fills the screen in the big menu. AGA
+      and RTG: 4 MB cartridges (Shantae, Donkey Kong Country); the LCD
+      status timing of colour games fixed. The menu's Name field shows
+      the cartridge's title only.
 2.6   60 Hz by default (Screen: NTSC (60Hz), PAL (50Hz) or PAL
       Smooth; "Pacing" in AmiGameBoy.config). Super Game Boy on the
       AGA program. RTG: seven scanline styles (Hard 25/50/75%,
@@ -90,7 +97,8 @@ Requirements
 - AGA and RTG: a much faster machine (a PiStorm runs colour games at
   full speed). RTG also needs Picasso96 and a 16-bit screen mode;
   its big menu a 1920x1080 or 1280x720 mode (else the classic menu).
-- Memory: about twice the cartridge's size plus 256 KB.
+- Memory: about four times the cartridge's size plus 256 KB (about
+  16.5 MB for a 4 MB cartridge).
 
 Installation
 ------------
@@ -107,7 +115,8 @@ may legally have.
 
 Not supported
 -------------
-Cartridges over 2 MB, the link cable, the Game Boy Camera and Printer.
+Cartridges over 8 MB (AGA 030: over 2 MB), the link cable, the Game
+Boy Camera and Printer.
 Super Game Boy: AGA and RTG, without its own sound; players 3 and 4 in
 its multi-player games read as nothing pressed. AGA 030 refuses colour-only
 cartridges and runs dual-mode ones in mono.

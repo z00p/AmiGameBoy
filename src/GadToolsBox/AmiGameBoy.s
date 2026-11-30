@@ -128,7 +128,12 @@ GD_PrefsUse                            EQU    11
 GD_PrefsCancel                         EQU    12
 
 	IFD	GBC_BIGLAYOUT		; hybrid: the big RTG menu's layout, a Scanlines cycle (hybrid/bigmenu.s)
+	IFD	GBC_RTGMODE		; hybrid 2.7: and the RTG play mode (hybrid/rtgchoice.s)
+MainMenu_CNT    EQU    12
+GD_RtgMode                             EQU    11
+	ELSE
 MainMenu_CNT    EQU    11
+	ENDC
 GD_Scan                                EQU    10
 	ELSE
 MainMenu_CNT    EQU    10
@@ -392,6 +397,9 @@ MainMenuGTypes:
     DC.W    7
 	IFD	GBC_BIGLAYOUT
     DC.W    7
+	IFD	GBC_RTGMODE
+    DC.W    7
+	ENDC
 	ENDC
 
 ImpErrorGTypes:
@@ -529,6 +537,12 @@ MainMenuNGads:
     DC.L    bm_scantext,0
     DC.W    GD_Scan
     DC.L    $0021,0,0
+	IFD	GBC_RTGMODE		; the RTG play mode (made only in the big layout; bm_layout's rows)
+    DC.W    473,92,124,12
+    DC.L    gbc_mdgtext,0
+    DC.W    GD_RtgMode
+    DC.L    $0021,0,0
+	ENDC
 	ENDC
 
 ImpErrorNGads:
@@ -833,6 +847,10 @@ MainMenuGTags:
 	IFD	GBC_BIGLAYOUT
     DC.L    $00000002,bm_scantags	; TAG_MORE
     DC.L    $00000000
+	IFD	GBC_RTGMODE
+    DC.L    $00000002,gbc_mdcytags	; TAG_MORE
+    DC.L    $00000000
+	ENDC
 	ENDC
 
 
@@ -4448,6 +4466,7 @@ MainMenuNewMenu33:
     DC.W    0
     DC.L    0,0
 
+	IFND	GBC_DISPMENU		; (GBC_DISPMENU, AmiGameBoy 2.7, RTG: the same items in Options and a Display menu, below)
 MainMenuNewMenu34:
     DC.B    1,0
     DC.L    MainMenuMName34
@@ -4730,6 +4749,293 @@ MainMenuNewMenu69:
     DC.L    sgb_rmname
     DC.L    0
     DC.W    $0009
+    DC.L    0,0
+	ENDC
+	IFD	GBC_RTGMODE		; AmiGameBoy 2.7, RTG: RTG mode > Pick mode... / Automatic (hybrid/rtgchoice.s)
+    DC.B    2,0
+    DC.L    gbc_mditem
+    DC.L    0
+    DC.W    0
+    DC.L    0,0
+    DC.B    3,0
+    DC.L    gbc_mdpicktx
+    DC.L    0
+    DC.W    0
+    DC.L    0,0
+    DC.B    3,0
+    DC.L    gbc_mdautotx
+    DC.L    0
+    DC.W    0
+    DC.L    0,0
+	ENDC
+	ELSE
+MainMenuNewMenu34:
+    DC.B    1,0
+    DC.L    MainMenuMName34
+    DC.L    0
+    DC.W    0
+    DC.L    0,0
+MainMenuNewMenu36:
+    DC.B    2,0
+    DC.L    MainMenuMName36
+    DC.L    MainMenuMComm36
+    DC.W    $0109
+    DC.L    0,0
+MainMenuNewMenu37:
+    DC.B    2,0
+    DC.L    $FFFFFFFF,0
+    DC.W    0
+    DC.L    0,0
+MainMenuNewMenu38:
+    DC.B    2,0
+    DC.L    MainMenuMName38
+    DC.L    0
+    DC.W    $0109
+    DC.L    0,0
+MainMenuNewMenu39:
+    DC.B    2,0
+    DC.L    MainMenuMName39
+    DC.L    0
+    DC.W    $0009
+    DC.L    0,0
+MainMenuNewMenu40:
+    DC.B    2,0
+    DC.L    MainMenuMName40
+    DC.L    0
+    DC.W    $0109
+    DC.L    0,0
+MainMenuNewMenu41:
+    DC.B    2,0
+    DC.L    $FFFFFFFF,0
+    DC.W    0
+    DC.L    0,0
+MainMenuNewMenu42:
+    DC.B    2,0
+    DC.L    MainMenuMName42
+    DC.L    0
+    DC.W    $0010
+    DC.L    0,0
+MainMenuNewMenu43:
+    DC.B    3,0
+    DC.L    MainMenuMName43
+    DC.L    0
+    DC.W    $0009
+    DC.L    0,0
+MainMenuNewMenu44:
+    DC.B    3,0
+    DC.L    MainMenuMName44
+    DC.L    0
+    DC.W    $0109
+    DC.L    0,0
+MainMenuNewMenu48:
+    DC.B    2,0
+    DC.L    MainMenuMName48
+    DC.L    0
+    DC.W    $0010
+    DC.L    0,0
+MainMenuNewMenu49:
+    DC.B    3,0
+    DC.L    MainMenuMName49
+    DC.L    0
+    DC.W    $0109
+    DC.L    0,0
+MainMenuNewMenu50:
+    DC.B    3,0
+    DC.L    MainMenuMName50
+    DC.L    0
+    DC.W    $0009
+    DC.L    0,0
+MainMenuNewMenu51:
+    DC.B    2,0
+    DC.L    $FFFFFFFF,0
+    DC.W    0
+    DC.L    0,0
+MainMenuNewMenu52:
+    DC.B    2,0
+    DC.L    MainMenuMName52
+    DC.L    0
+    DC.W    $0010
+    DC.L    0,0
+MainMenuNewMenu53:
+    DC.B    3,0
+    DC.L    MainMenuMName53
+    DC.L    0
+    DC.W    0
+    DC.L    0,0
+MainMenuNewMenu54:
+    DC.B    3,0
+    DC.L    $FFFFFFFF,0
+    DC.W    0
+    DC.L    0,0
+MainMenuNewMenu55:
+    DC.B    3,0
+    DC.L    MainMenuMName55
+    DC.L    0
+    DC.W    $0009
+    DC.L    0,0
+MainMenuNewMenu56:
+    DC.B    3,0
+    DC.L    MainMenuMName56
+    DC.L    0
+    DC.W    $0009
+    DC.L    0,0
+MainMenuNewMenu61:
+    DC.B    2,0
+    DC.L    $FFFFFFFF,0
+    DC.W    0
+    DC.L    0,0
+MainMenuNewMenu62:
+    DC.B    2,0
+    DC.L    MainMenuMName62
+    DC.L    0
+    DC.W    $0009
+    DC.L    0,0
+MainMenuNewMenu63:
+    DC.B    2,0
+    DC.L    MainMenuMName63
+    DC.L    MainMenuMComm63
+    DC.W    $0009
+    DC.L    0,0
+; Display (hybrid/dispmenu.s): the picture's items
+    DC.B    1,0
+    DC.L    dm_name
+    DC.L    0
+    DC.W    0
+    DC.L    0,0
+MainMenuNewMenu35:
+    DC.B    2,0
+    DC.L    MainMenuMName35
+    DC.L    MainMenuMComm35
+    DC.W    $0109
+    DC.L    0,0
+MainMenuNewMenu57:
+    DC.B    2,0
+    DC.L    MainMenuMName57
+    DC.L    0
+    DC.W    0
+    DC.L    0,0
+MainMenuNewMenu58:
+    DC.B    3,0
+    DC.L    MainMenuMName58
+    DC.L    0
+    DC.W    $0009
+    DC.L    0,0
+MainMenuNewMenu59:
+    DC.B    3,0
+    DC.L    MainMenuMName59
+    DC.L    0
+    DC.W    $0009
+    DC.L    0,0
+MainMenuNewMenu60:
+    DC.B    3,0
+    DC.L    MainMenuMName60
+    DC.L    0
+    DC.W    $0009
+    DC.L    0,0
+MainMenuNewMenu45:
+    DC.B    2,0
+    DC.L    MainMenuMName45
+    DC.L    0
+    DC.W    $0010
+    DC.L    0,0
+MainMenuNewMenu46:
+    DC.B    3,0
+    DC.L    MainMenuMName46
+    DC.L    0
+    DC.W    $0009
+    DC.L    0,0
+MainMenuNewMenu47:
+    DC.B    3,0
+    DC.L    MainMenuMName47
+    DC.L    0
+    DC.W    $0009
+    DC.L    0,0
+    DC.B    2,0
+    DC.L    $FFFFFFFF,0
+    DC.W    0
+    DC.L    0,0
+MainMenuNewMenu68:
+    DC.B    2,0
+    DC.L    gbc_rmtext2
+    DC.L    0
+    DC.W    $0009
+    DC.L    0,0
+MainMenuNewMenu69:
+    DC.B    2,0
+    DC.L    sgb_rmname
+    DC.L    0
+    DC.W    $0009
+    DC.L    0,0
+MainMenuNewMenu64:
+    DC.B    2,0
+    DC.L    $FFFFFFFF,0
+    DC.W    0
+    DC.L    0,0
+MainMenuNewMenu65:
+    DC.B    2,0
+    DC.L    gbc_rmname0
+    DC.L    0
+    DC.W    $0009
+    DC.L    0,0
+MainMenuNewMenu66:
+    DC.B    2,0
+    DC.L    gbc_rmname1
+    DC.L    0
+    DC.W    $0009
+    DC.L    0,0
+    DC.B    2,0
+    DC.L    gbc_rmstyn
+    DC.L    0
+    DC.W    0
+    DC.L    0,0
+    DC.B    3,0
+    DC.L    gbc_rmsty0
+    DC.L    0
+    DC.W    $0001
+    DC.L    $3E,0
+    DC.B    3,0
+    DC.L    gbc_rmsty1
+    DC.L    0
+    DC.W    $0001
+    DC.L    $3D,0
+    DC.B    3,0
+    DC.L    gbc_rmsty2
+    DC.L    0
+    DC.W    $0001
+    DC.L    $3B,0
+    DC.B    3,0
+    DC.L    gbc_rmsty3
+    DC.L    0
+    DC.W    $0001
+    DC.L    $37,0
+    DC.B    3,0
+    DC.L    gbc_rmsty4
+    DC.L    0
+    DC.W    $0001
+    DC.L    $2F,0
+    DC.B    3,0
+    DC.L    gbc_rmsty5
+    DC.L    0
+    DC.W    $0001
+    DC.L    $1F,0
+    DC.B    2,0
+    DC.L    $FFFFFFFF,0
+    DC.W    0
+    DC.L    0,0
+    DC.B    2,0
+    DC.L    gbc_mditem
+    DC.L    0
+    DC.W    0
+    DC.L    0,0
+    DC.B    3,0
+    DC.L    gbc_mdpicktx
+    DC.L    0
+    DC.W    0
+    DC.L    0,0
+    DC.B    3,0
+    DC.L    gbc_mdautotx
+    DC.L    0
+    DC.W    0
     DC.L    0,0
 	ENDC
 
@@ -5320,6 +5626,9 @@ MainMenuDN:
     movem.w (sp)+,d2-d3
     move.l  MainMenuGList,MainMenuWG+4
     move.l  _GadToolsBase,a6
+	IFD	GBC_DISPMENU		; hybrid 2.7: "RTG mode: ..." laid out wider (hybrid/dispmenu.s)
+	jsr	dm_widen
+	ENDC
     lea.l   MainMenuNewMenu0,a0
     lea.l   MTags0,a1
     jsr     CreateMenusA(a6)
@@ -5330,6 +5639,9 @@ MainMenuDN:
     move.l  VisualInfo,a1
     lea.l   MTags1,a2
     jsr     LayoutMenusA(a6)
+	IFD	GBC_DISPMENU
+	jsr	dm_trim
+	ENDC
     move.l  Scr,MainMenuSC+4
     moveq   #0,d0
     move.w  MainMenuLeft,d0
@@ -5348,6 +5660,9 @@ MainMenuDN:
     move.l  d0,MainMenuWnd
     tst.l   d0
     beq     MainMenuWError
+	IFD	GBC_BIGGADS
+	jsr	bm_tbadd		; D0 = the window: its big title bar gadgets (hybrid/biggads.s)
+	ENDC
     move.l   MainMenuWnd,a0
     move.l   MainMenuMenus,a1
     jsr      SetMenuStrip(a6)
@@ -5399,6 +5714,9 @@ MainMenuNMenu:
 	IFD	GBC_BIGLAYOUT
 	jsr	bm_chrem		; the chooser out first
 	ENDC
+	ENDC
+	IFD	GBC_BIGGADS
+	jsr	bm_tbrem		; A0 = the window: its big title bar gadgets out and freed
 	ENDC
     jsr     CloseWindow(a6)
     move.l  #0,MainMenuWnd
@@ -5551,6 +5869,9 @@ ImpErrorDN:
     move.l  d0,ImpErrorWnd
     tst.l   d0
     beq     ImpErrorWError
+	IFD	GBC_BIGGADS
+	jsr	bm_tbadd		; D0 = the window: its big title bar gadgets (hybrid/biggads.s)
+	ENDC
     move.l  _GadToolsBase,a6
     move.l  ImpErrorWnd,a0
     suba.l  a1,a1
@@ -5576,6 +5897,9 @@ CloseImpErrorWindow:
     move.l  ImpErrorWnd,a0
     cmpa.l  #0,a0
     beq     ImpErrorNWnd
+	IFD	GBC_BIGGADS
+	jsr	bm_tbrem		; A0 = the window: its big title bar gadgets out and freed
+	ENDC
     jsr     CloseWindow(a6)
     move.l  #0,ImpErrorWnd
 ImpErrorNWnd:
@@ -5776,6 +6100,9 @@ HelpPageDN:
     move.l  d0,HelpPageWnd
     tst.l   d0
     beq     HelpPageWError
+	IFD	GBC_BIGGADS
+	jsr	bm_tbadd		; D0 = the window: its big title bar gadgets (hybrid/biggads.s)
+	ENDC
     move.l  _GadToolsBase,a6
     move.l  HelpPageWnd,a0
     suba.l  a1,a1
@@ -5801,6 +6128,9 @@ CloseHelpPageWindow:
     move.l  HelpPageWnd,a0
     cmpa.l  #0,a0
     beq     HelpPageNWnd
+	IFD	GBC_BIGGADS
+	jsr	bm_tbrem		; A0 = the window: its big title bar gadgets out and freed
+	ENDC
     jsr     CloseWindow(a6)
     move.l  #0,HelpPageWnd
 HelpPageNWnd:
@@ -5947,6 +6277,9 @@ AboutDN:
     move.l  d0,AboutWnd
     tst.l   d0
     beq     AboutWError
+	IFD	GBC_BIGGADS
+	jsr	bm_tbadd		; D0 = the window: its big title bar gadgets (hybrid/biggads.s)
+	ENDC
     move.l  _GadToolsBase,a6
     move.l  AboutWnd,a0
     suba.l  a1,a1
@@ -5972,6 +6305,9 @@ CloseAboutWindow:
     move.l  AboutWnd,a0
     cmpa.l  #0,a0
     beq     AboutNWnd
+	IFD	GBC_BIGGADS
+	jsr	bm_tbrem		; A0 = the window: its big title bar gadgets out and freed
+	ENDC
     jsr     CloseWindow(a6)
     move.l  #0,AboutWnd
 AboutNWnd:
@@ -6118,6 +6454,9 @@ MC68020DN:
     move.l  d0,MC68020Wnd
     tst.l   d0
     beq     MC68020WError
+	IFD	GBC_BIGGADS
+	jsr	bm_tbadd		; D0 = the window: its big title bar gadgets (hybrid/biggads.s)
+	ENDC
     move.l  _GadToolsBase,a6
     move.l  MC68020Wnd,a0
     suba.l  a1,a1
@@ -6143,6 +6482,9 @@ CloseMC68020Window:
     move.l  MC68020Wnd,a0
     cmpa.l  #0,a0
     beq     MC68020NWnd
+	IFD	GBC_BIGGADS
+	jsr	bm_tbrem		; A0 = the window: its big title bar gadgets out and freed
+	ENDC
     jsr     CloseWindow(a6)
     move.l  #0,MC68020Wnd
 MC68020NWnd:
@@ -6289,6 +6631,9 @@ OverwriteDN:
     move.l  d0,OverwriteWnd
     tst.l   d0
     beq     OverwriteWError
+	IFD	GBC_BIGGADS
+	jsr	bm_tbadd		; D0 = the window: its big title bar gadgets (hybrid/biggads.s)
+	ENDC
     move.l  _GadToolsBase,a6
     move.l  OverwriteWnd,a0
     suba.l  a1,a1
@@ -6314,6 +6659,9 @@ CloseOverwriteWindow:
     move.l  OverwriteWnd,a0
     cmpa.l  #0,a0
     beq     OverwriteNWnd
+	IFD	GBC_BIGGADS
+	jsr	bm_tbrem		; A0 = the window: its big title bar gadgets out and freed
+	ENDC
     jsr     CloseWindow(a6)
     move.l  #0,OverwriteWnd
 OverwriteNWnd:
@@ -6460,6 +6808,9 @@ QuitDN:
     move.l  d0,QuitWnd
     tst.l   d0
     beq     QuitWError
+	IFD	GBC_BIGGADS
+	jsr	bm_tbadd		; D0 = the window: its big title bar gadgets (hybrid/biggads.s)
+	ENDC
     move.l  _GadToolsBase,a6
     move.l  QuitWnd,a0
     suba.l  a1,a1
@@ -6485,6 +6836,9 @@ CloseQuitWindow:
     move.l  QuitWnd,a0
     cmpa.l  #0,a0
     beq     QuitNWnd
+	IFD	GBC_BIGGADS
+	jsr	bm_tbrem		; A0 = the window: its big title bar gadgets out and freed
+	ENDC
     jsr     CloseWindow(a6)
     move.l  #0,QuitWnd
 QuitNWnd:
@@ -6694,6 +7048,9 @@ DebugDN:
     move.l  d0,DebugWnd
     tst.l   d0
     beq     DebugWError
+	IFD	GBC_BIGGADS
+	jsr	bm_tbadd		; D0 = the window: its big title bar gadgets (hybrid/biggads.s)
+	ENDC
     move.l  _GadToolsBase,a6
     move.l  DebugWnd,a0
     suba.l  a1,a1
@@ -6719,6 +7076,9 @@ CloseDebugWindow:
     move.l  DebugWnd,a0
     cmpa.l  #0,a0
     beq     DebugNWnd
+	IFD	GBC_BIGGADS
+	jsr	bm_tbrem		; A0 = the window: its big title bar gadgets out and freed
+	ENDC
     jsr     CloseWindow(a6)
     move.l  #0,DebugWnd
 DebugNWnd:
@@ -6901,6 +7261,9 @@ CheatDN:
     move.l  d0,CheatWnd
     tst.l   d0
     beq     CheatWError
+	IFD	GBC_BIGGADS
+	jsr	bm_tbadd		; D0 = the window: its big title bar gadgets (hybrid/biggads.s)
+	ENDC
     move.l  _GadToolsBase,a6
     move.l  CheatWnd,a0
     suba.l  a1,a1
@@ -6926,6 +7289,9 @@ CloseCheatWindow:
     move.l  CheatWnd,a0
     cmpa.l  #0,a0
     beq     CheatNWnd
+	IFD	GBC_BIGGADS
+	jsr	bm_tbrem		; A0 = the window: its big title bar gadgets out and freed
+	ENDC
     jsr     CloseWindow(a6)
     move.l  #0,CheatWnd
 CheatNWnd:
@@ -7126,6 +7492,9 @@ EditJoyDN:
     move.l  d0,EditJoyWnd
     tst.l   d0
     beq     EditJoyWError
+	IFD	GBC_BIGGADS
+	jsr	bm_tbadd		; D0 = the window: its big title bar gadgets (hybrid/biggads.s)
+	ENDC
     move.l  _GadToolsBase,a6
     move.l  EditJoyWnd,a0
     suba.l  a1,a1
@@ -7151,6 +7520,9 @@ CloseEditJoyWindow:
     move.l  EditJoyWnd,a0
     cmpa.l  #0,a0
     beq     EditJoyNWnd
+	IFD	GBC_BIGGADS
+	jsr	bm_tbrem		; A0 = the window: its big title bar gadgets out and freed
+	ENDC
     jsr     CloseWindow(a6)
     move.l  #0,EditJoyWnd
 EditJoyNWnd:
@@ -7297,6 +7669,9 @@ EditSoundDN:
     move.l  d0,EditSoundWnd
     tst.l   d0
     beq     EditSoundWError
+	IFD	GBC_BIGGADS
+	jsr	bm_tbadd		; D0 = the window: its big title bar gadgets (hybrid/biggads.s)
+	ENDC
     move.l  _GadToolsBase,a6
     move.l  EditSoundWnd,a0
     suba.l  a1,a1
@@ -7322,6 +7697,9 @@ CloseEditSoundWindow:
     move.l  EditSoundWnd,a0
     cmpa.l  #0,a0
     beq     EditSoundNWnd
+	IFD	GBC_BIGGADS
+	jsr	bm_tbrem		; A0 = the window: its big title bar gadgets out and freed
+	ENDC
     jsr     CloseWindow(a6)
     move.l  #0,EditSoundWnd
 EditSoundNWnd:
@@ -7468,6 +7846,9 @@ RequestDN:
     move.l  d0,RequestWnd
     tst.l   d0
     beq     RequestWError
+	IFD	GBC_BIGGADS
+	jsr	bm_tbadd		; D0 = the window: its big title bar gadgets (hybrid/biggads.s)
+	ENDC
     move.l  _GadToolsBase,a6
     move.l  RequestWnd,a0
     suba.l  a1,a1
@@ -7493,6 +7874,9 @@ CloseRequestWindow:
     move.l  RequestWnd,a0
     cmpa.l  #0,a0
     beq     RequestNWnd
+	IFD	GBC_BIGGADS
+	jsr	bm_tbrem		; A0 = the window: its big title bar gadgets out and freed
+	ENDC
     jsr     CloseWindow(a6)
     move.l  #0,RequestWnd
 RequestNWnd:
@@ -7639,6 +8023,9 @@ ClearDN:
     move.l  d0,ClearWnd
     tst.l   d0
     beq     ClearWError
+	IFD	GBC_BIGGADS
+	jsr	bm_tbadd		; D0 = the window: its big title bar gadgets (hybrid/biggads.s)
+	ENDC
     move.l  _GadToolsBase,a6
     move.l  ClearWnd,a0
     suba.l  a1,a1
@@ -7664,6 +8051,9 @@ CloseClearWindow:
     move.l  ClearWnd,a0
     cmpa.l  #0,a0
     beq     ClearNWnd
+	IFD	GBC_BIGGADS
+	jsr	bm_tbrem		; A0 = the window: its big title bar gadgets out and freed
+	ENDC
     jsr     CloseWindow(a6)
     move.l  #0,ClearWnd
 ClearNWnd:
@@ -7810,6 +8200,9 @@ AskSaveBattDN:
     move.l  d0,AskSaveBattWnd
     tst.l   d0
     beq     AskSaveBattWError
+	IFD	GBC_BIGGADS
+	jsr	bm_tbadd		; D0 = the window: its big title bar gadgets (hybrid/biggads.s)
+	ENDC
     move.l  _GadToolsBase,a6
     move.l  AskSaveBattWnd,a0
     suba.l  a1,a1
@@ -7835,6 +8228,9 @@ CloseAskSaveBattWindow:
     move.l  AskSaveBattWnd,a0
     cmpa.l  #0,a0
     beq     AskSaveBattNWnd
+	IFD	GBC_BIGGADS
+	jsr	bm_tbrem		; A0 = the window: its big title bar gadgets out and freed
+	ENDC
     jsr     CloseWindow(a6)
     move.l  #0,AskSaveBattWnd
 AskSaveBattNWnd:
@@ -7999,6 +8395,9 @@ PrefsDN:
     move.l  d0,PrefsWnd
     tst.l   d0
     beq     PrefsWError
+	IFD	GBC_BIGGADS
+	jsr	bm_tbadd		; D0 = the window: its big title bar gadgets (hybrid/biggads.s)
+	ENDC
     move.l  _GadToolsBase,a6
     move.l  PrefsWnd,a0
     suba.l  a1,a1
@@ -8024,6 +8423,9 @@ ClosePrefsWindow:
     move.l  PrefsWnd,a0
     cmpa.l  #0,a0
     beq     PrefsNWnd
+	IFD	GBC_BIGGADS
+	jsr	bm_tbrem		; A0 = the window: its big title bar gadgets out and freed
+	ENDC
     jsr     CloseWindow(a6)
     move.l  #0,PrefsWnd
 PrefsNWnd:

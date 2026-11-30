@@ -1204,6 +1204,12 @@ ArrROMPagBuc2:
 ; -=-=-=-
 
 	MOVE.L	DirCart(PC),A0
+	IFD	GBC_NAMEFIX		; 2.7 Polish: the title as the header has it (hybrid/menu.s)
+	JSR	hy_cartname
+	BRA.S	InsNomFix
+	DS.B	18			; Juan's 26 bytes kept: the engine behind stays where it was
+InsNomFix:
+	ELSE
 	LEA	$80+$134(A0),A1
 	LEA	tNomCart,A2
 	MOVEQ	#(16)-1,D0
@@ -1213,6 +1219,7 @@ InsBucNom:
 	MOVE.B	#" ",-1(A2)
 InsConNom:
 	DBF	D0,InsBucNom
+	ENDC
 
 	MOVE.W	$80+$14B(A0),D1
 	ROR.W	#8,D1
@@ -1451,7 +1458,11 @@ SiOkCartCon:
 	LSR.L	#8,D0
 	LSR.L	#6,D0
 	IFD	HY_MENU
+	IFD	HY_ROM8M		; hybrid with HY_ROM8M: up to 8 MB, the most an MBC5 can
+	CMP.L	#$200,D0		; address (9-bit bank number, 512 banks of 16 KB)
+	ELSE
 	CMP.L	#$80,D0			; hybrid: up to 2 MB (Pokemon, Wario Land II)
+	ENDC
 	ELSE
 	CMP.L	#$20,D0			; mira máximo 2Mb
 	ENDC
@@ -1909,6 +1920,9 @@ CogeCheck:
 	MOVE.L	_IntuitionBase(PC),A6
 	LSL.W	#5,D0	
 	OR.W	D1,D0
+	IFD	GBC_DISPMENU	; hybrid 2.7: the item where it is now (hybrid/dispmenu.s)
+	JSR	dm_code
+	ENDC
 	JSR	-$90(A6)		; ItemAdress (A0,d0)
 	MOVE.L	D0,A0
 	BTST	#0,$C(A0)
@@ -3213,6 +3227,9 @@ ControlMenuPick:
 
 	CMP.W	#$1F,D2
 	BEQ	ControlLoop
+	IFD	GBC_DISPMENU	; hybrid 2.7: Options and Display as the old Options (hybrid/dispmenu.s)
+	JSR	dm_pick
+	ENDC
 	MOVE.L	(PunterosMenu.W,PC,D2.W*4),A0
 	CMP.W	#$2F,D3
 	BEQ	ControlLoop
@@ -3366,6 +3383,9 @@ MenuOptions:
 	DC.L	gbc_rmsgb		; hybrid: Super Game Boy (RTG, hybrid/rmenu.s)
 	ENDC
 	ENDC
+	IFD	GBC_RTGMODE
+	DC.L	SubMenuRtgMode		; hybrid 2.7: RTG mode (hybrid/rtgchoice.s)
+	ENDC
 
 SubMenuCPU:
 	DC.L	ControlRET		; Syncronized
@@ -3392,6 +3412,11 @@ SubMenuExitmode:
 	IFD	GBC_RSTYLE
 SubMenuSty:
 	DCB.L	6,gbc_rmsty		; hybrid: the six styles (D3 = which)
+	ENDC
+	IFD	GBC_RTGMODE
+SubMenuRtgMode:
+	DC.L	gbc_mdpick		; hybrid 2.7: Pick mode... (hybrid/rtgchoice.s)
+	DC.L	gbc_mdauto		; Automatic
 	ENDC
 
 
@@ -3437,6 +3462,9 @@ MainMenuPunts:
 	DC.L	GD_Scan,bm_gscan
 	IFD	GBC_RSTYLE		; hybrid 2.6: Refresh is the Scanline style (hybrid/scanlines.s)
 	DC.L	GD_Refresh,bm_gsty
+	ENDC
+	IFD	GBC_RTGMODE		; hybrid 2.7: the RTG play mode (hybrid/rtgchoice.s)
+	DC.L	GD_RtgMode,gbc_mdgad
 	ENDC
 	ENDC
 	IFD	HY_PACEOPT		; hybrid: Screen = Pacing, into AmiGameBoy.config (pacing.s)

@@ -69,7 +69,11 @@ LupaArgs:
 	move.w	.tab(pc,d0.w),d0
 	jmp	.tab(pc,d0.w)
 .tab:	dc.w	.aga-.tab,.rtg-.tab,.one-.tab,.menu-.tab
+	IFD	GBC_RTGMODE		; 2.7: RTGMODE= kept (rtgchoice.s)
+	dc.w	.val-.tab,.rtgm-.tab,.val-.tab,.val-.tab
+	ELSE
 	dc.w	.val-.tab,.val-.tab,.val-.tab,.val-.tab
+	ENDC
 .aga:	or.b	#1,LupaDisp
 	bra.s	.next
 .rtg:	or.b	#2,LupaDisp
@@ -105,6 +109,17 @@ LupaArgs:
 	bra.w	.next
 .x:	movem.l	(sp)+,d0-d7/a0-a6
 	rts
+	IFD	GBC_RTGMODE
+.rtgm:	move.l	a1,d0			; RTGMODE=value or RTGMODE value: the word (rtgchoice.s)
+	bne.s	.rtgv
+	bsr.w	LupaWord
+	tst.l	d0
+	bmi.s	.x
+	lea	LupaW,a1
+.rtgv:	move.l	a1,a0
+	jsr	gbc_mdcopy
+	bra.w	.next
+	ENDC
 
 ; ---- LupaWord: a2 = the line -> the next word in LupaW (at most LupaMax-1 characters), a2 past
 ; it. d0 = its length, -1 at the end of the line; d2 = 1 if it was "quoted". Quotes inside a
@@ -193,7 +208,11 @@ LupaPrep:
 	beq.s	.disp
 	move.l	d0,a2
 	bsr.w	LupaWB
-.disp:	move.b	LupaDisp,d0
+.disp:
+	IFD	GBC_RTGMODE
+	jsr	gbc_mdinit		; the play mode: the word, the saved one, automatic (once)
+	ENDC
+	move.b	LupaDisp,d0
 	cmp.b	#3,d0
 	beq.s	.bad
 	IFD	GBC_RTG
@@ -260,8 +279,18 @@ LupaWB:
 	st	LupaOne
 .t3:	lea	LupaKMenu(pc),a1
 	bsr.s	.find
+	IFD	GBC_RTGMODE		; 2.7: the RTGMODE ToolType (rtgchoice.s)
+	beq.s	.t4
+	st	LupaMenu
+.t4:	lea	gbc_mdttn,a1
+	bsr.s	.find
+	beq.s	.fr
+	move.l	d0,a0
+	jsr	gbc_mdcopy
+	ELSE
 	beq.s	.fr
 	st	LupaMenu
+	ENDC
 .fr:	move.l	d4,a0
 	jsr	-90(a6)			; FreeDiskObject
 .cl:	move.l	d5,a1

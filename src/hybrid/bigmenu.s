@@ -179,6 +179,12 @@ bm_init:
 	ENDC
 	IFD	GBC_BIGLAYOUT
 	bsr	bm_layout		; Juan's numbers for the new layout (scaled below)
+	IFD	GBC_BIGFILL
+	jsr	bm_fill			; 2.7 Polish: the main window down to the screen's foot
+	ENDC
+	ENDC
+	IFD	GBC_BIGGADS
+	jsr	bm_tbinit		; full-size close and depth gadgets: the window flags, the titles
 	ENDC
 	moveq	#8,d0
 	jsr	RmnScX
@@ -402,10 +408,127 @@ bm_layout:
 	lea	MainMenuNGads,a0
 	jsr	bm_stylay
 	ENDC
+	IFD	GBC_RTGMODE
+	IFD	GBC_MDNOROW		; 2.7 Menu Trim: no Mode row (as AmiMasterGear 2.1; the mode is
+	move.w	#MainMenu_CNT-1,bm_mmcnt	; picked in the pull-down menu): Screen Options as in 2.6
+	ELSE				; 2.7: Screen Options in six rows 13 apart, 12 high: Screen, Mode
+	tst.b	bm_sty			; (rtgchoice.s), LCD fade, Surround, Scanlines, Style
+	beq.s	.nomd
+	lea	MainMenuNGads,a0
+	move.w	#79,30*GD_ScrMode+2(a0)		; (NewGadget: left, top, width, height)
+	move.w	#12,30*GD_ScrMode+6(a0)
+	move.w	#105,30*GD_LCDFade+2(a0)
+	move.w	#12,30*GD_LCDFade+6(a0)
+	move.w	#118,30*GD_Veloz+2(a0)
+	move.w	#12,30*GD_Veloz+6(a0)
+	move.w	#131,30*GD_Scan+2(a0)
+	move.w	#12,30*GD_Scan+6(a0)
+	move.w	#144,30*GD_Refresh+2(a0)
+	move.w	#12,30*GD_Refresh+6(a0)
+	bra.s	.md
+.nomd:	move.w	#MainMenu_CNT-1,bm_mmcnt	; no Style row: no Mode row either
+.md:
+	ENDC
+	ENDC
 	st	bm_lay
 	bsr	bm_lsync		; the lists as the settings are
 .x:	movem.l	(sp)+,d0-d2/a0-a1
 	rts
+
+	IFD	GBC_BIGFILL
+; ---- 2.7 Polish (A1200 photos of 2.7 Menu Trim: an empty band under the buttons). Juan's main
+; window is 190 lines in a 212-line layout; scaled into 1080 (or 720) lines with the big title
+; bars it ends well above the screen's foot, and the screen's white below it reads as part of
+; the window. In the new layout (bm_lay) everything in the window is stretched by 9/8 from its
+; top and the window with it (190 -> 214 lines): the space shared out evenly between the rows,
+; rows 16 apart (Screen Options', Cartridge's) exactly 18 apart (81 pixels at 1080, 54 at 720),
+; the boxes still ending level. Room left under the window: 1080 - 39 - 38 - 214 x 4.5 = 40
+; pixels at 1080, 720 - 27 - 27 - 214 x 3 = 24 at 720 (screen bar, title bar, scale).
+BM_FH		=(190*9+4)/8
+	SECTION	bigfillcode,CODE	; own hunk: Juan's BSRs across bigmcode stay in range
+bm_fill:
+	tst.b	bm_lay
+	beq	.r
+	cmp.w	#190,MainMenuHeight
+	bne	.r
+	movem.l	d0-d3/a0-a1,-(sp)
+	lea	MainMenuNGads,a0	; the gadgets: top, height
+	moveq	#MainMenu_CNT-1,d3
+.g:	move.w	2(a0),d0
+	move.w	6(a0),d1
+	bsr	bm_fsp
+	move.w	d0,2(a0)
+	move.w	d1,6(a0)
+	lea	30(a0),a0
+	dbf	d3,.g
+	lea	MainMenuText0,a0	; the texts
+.t:	move.w	6(a0),d0
+	bsr	bm_fys
+	move.w	d0,6(a0)
+	move.l	16(a0),d0		; it_NextText
+	move.l	d0,a0
+	bne.s	.t
+	lea	MainMenuRender,a0	; the bevels (move.w #x,d0 / add.w d4,d0 / move.w #y,d1 /
+.s:	cmp.l	#OpenMainMenuWindow-24,a0	; add.w d5,d1 / move.w #w,d2 / move.w #h,d3)
+	bhi.s	.e
+	cmp.w	#$303C,(a0)
+	bne.s	.n
+	cmp.l	#$D044323C,4(a0)
+	bne.s	.n
+	cmp.l	#$D245343C,10(a0)
+	bne.s	.n
+	cmp.w	#$363C,16(a0)
+	bne.s	.n
+	move.w	8(a0),d0
+	move.w	18(a0),d1
+	bsr	bm_fsp
+	move.w	d0,8(a0)
+	move.w	d1,18(a0)
+	lea	24(a0),a0
+	bra.s	.s
+.n:	addq.l	#2,a0
+	bra.s	.s
+.e:	move.w	#BM_FH,MainMenuHeight
+	st	bm_fon
+	movem.l	(sp)+,d0-d3/a0-a1
+.r:	rts
+; D0.w = a y in the main window (Juan's lines) -> D0.w stretched (x 9/8). Keeps the rest.
+bm_fys:	muls.w	#9,d0
+	addq.l	#4,d0
+	asr.l	#3,d0
+	rts
+; D0.w = y, D1.w = a height from there -> both stretched (the foot where y + height goes)
+bm_fsp:	move.w	d2,-(sp)
+	move.w	d0,d2
+	add.w	d1,d2
+	bsr.s	bm_fys
+	exg	d0,d2
+	bsr.s	bm_fys
+	sub.w	d2,d0
+	move.w	d0,d1
+	move.w	d2,d0
+	move.w	(sp)+,d2
+	rts
+; bm_drawimage, big: A0 = the RastPort, D1 = Juan's y + the font (8): in the main window, the
+; place stretched as the rest
+bm_fillimg:
+	tst.b	bm_fon
+	beq.s	.x
+	movem.l	d0/a1,-(sp)
+	move.l	MainMenuWnd,d0
+	beq.s	.y
+	move.l	d0,a1
+	cmp.l	50(a1),a0		; wd_RPort
+	bne.s	.y
+	move.w	d1,d0
+	subq.w	#8,d0
+	bsr.s	bm_fys
+	addq.w	#8,d0
+	move.w	d0,d1
+.y:	movem.l	(sp)+,d0/a1
+.x:	rts
+	SECTION	bigmcode,CODE
+	ENDC
 
 ; Juan's bevels in MainMenuRender: D1 = 0 check, 1 rewrite x, y, w, h -> EQ all as expected
 bm_bevs:
@@ -718,6 +841,9 @@ bm_drawimage:
 	sub.w	#BM_JOYDX,d0
 .nj:
 	ENDC
+	IFD	GBC_BIGFILL
+	jsr	bm_fillimg		; the main window's pictures (the logo, Joy type) stretched as it
+	ENDC
 	IFD	GBC_BIGDBG
 	cmp.l	#$10,bm_dbg
 	bcc.s	.logd
@@ -789,6 +915,9 @@ bm_exit:
 	tst.b	bm_on
 	beq.s	.x
 	BMSTEP	$20
+	IFD	GBC_BIGGADS
+	jsr	bm_tbfree		; the title bar gadgets' image class (biggads.s)
+	ENDC
 	jsr	RmnFreeAll
 	bsr	bm_libs
 	IFD	GBC_RSTYLE
@@ -975,8 +1104,15 @@ bm_wtags:	dc.l	$80000093,0		; WA_NewLookMenus (Juan's)
 	dc.l	0
 	ENDC
 	IFD	GBC_BIGLAYOUT
+	IFD	GBC_RTGMODE
+bm_mmcnt:	dc.w	MainMenu_CNT-2	; the main window's gadgets made (GadToolsBox): classic 10
+	ELSE
 bm_mmcnt:	dc.w	MainMenu_CNT-1	; the main window's gadgets made (GadToolsBox)
+	ENDC
 bm_lay:		dc.b	0		; the new layout is on
+	IFD	GBC_BIGFILL
+bm_fon:		dc.b	0		; the main window stretched (bm_fill)
+	ENDC
 	even
 ; Juan's bevels changed: number in MainMenuRender, his x, y, then the new x, y, w, h
 bm_bevtab:
@@ -1050,4 +1186,7 @@ bm_buf:		ds.b	BM_BUFSZ
 	SECTION	bigmchip,BSS_C
 BM_MKBUF	=1024			; the tick and Amiga key, 2 planes each (720 bytes at 1080)
 bm_mkbuf:	ds.b	BM_MKBUF
+	ENDC
+	IFD	GBC_BIGGADS
+	include	"biggads.s"		; full-size title bar close and depth gadgets (2.7)
 	ENDC

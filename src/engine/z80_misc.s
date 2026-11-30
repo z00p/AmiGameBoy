@@ -1126,7 +1126,11 @@ pc_in_ram_mbc5_0:
 		rts
 
 		cnop	0,4
-mbc5_romb1:	move.b	d6,mbc5_rom_bank1
+mbc5_romb1:
+		IFD	HY_ROM8M				;AmiGameBoy: $3000-$3FFF holds only bit 8 of
+		and.l	#1,d6					;the bank number on a real MBC5 (the other
+		ENDC						;bits are not stored)
+		move.b	d6,mbc5_rom_bank1
 		move.l	mbc5_rom_bank,d6
 
 mbc5_romb1_switch:

@@ -1479,6 +1479,9 @@ HyWzEnd:				; end of the engine state (menu.s keeps a copy)
 	ENDC
 	ENDC
 	ENDC
+	IFD	GBC_DISPMENU		; 2.7: a Display menu after Options (RTG)
+	include	"dispmenu.s"
+	ENDC
 	IFD	GBC_AGA
 	include	"gbc_aga.s"
 	ENDC
@@ -1635,4 +1638,7 @@ EmbedCartEnd:
 	IFND	NO_SOUND
 	include	"wz112snd.s"
 	ENDC
+	ENDC
+	IFD	GBC_NAMEFIX		; 2.7 Polish: the Name field as the header has it (own hunk, last)
+	include	"namefix.s"
 	ENDC
