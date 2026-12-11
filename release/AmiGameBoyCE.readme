@@ -16,7 +16,7 @@ Galvez, Ville Helin and z00p: Juan's AmiGameBoy (menu and display),
 Ville's Game Boy engine Wzonka-Lad, and z00p's community version that
 joins them, with sound and Game Boy Color.
 
-There are three programs:
+There are four programs:
   AGA       Game Boy and Game Boy Color on the AGA screen, with the
             Super Game Boy's colours and borders, for fast machines
             (PiStorm, BigMig, 68060 cards).
@@ -25,6 +25,8 @@ There are three programs:
             in a mode of your choice, with a screen surround, the
             Super Game Boy's colours and borders for cartridges made
             for it, and a big menu on 1920x1080 and 1280x720 screens.
+  RTG AHI   the RTG program with its sound through AHI, in stereo
+            (over the HDMI on a PiStorm with Emu68's audio driver).
 
 History
 -------
@@ -34,6 +36,12 @@ on. This community version, released with his consent, keeps his menu
 and his AGA display and runs the games on the Game Boy engine of
 Wzonka-Lad by Ville Helin (GPL-2).
 
+2.8   RTG AHI: a fourth program, the RTG one with its sound through
+      AHI in stereo (AHIMODE=AUTO|<mode ID>|OFF). RTG and RTG AHI: even
+      scrolling on a 60 Hz screen, each picture timed by the screen
+      itself. All four programs: the fixes of Wzonka-Lad 1.20 by
+      Ville Helin (the LY=LYC flag through the blank, LYC writes,
+      the HBlank status, I/O interrupts).
 2.7   RTG: the screen mode games play in can be picked (Display >
       RTG mode, RtgMode in AmiGameBoy.config, RTGMODE= as a ToolType);
       a Display menu holds the picture settings; full-size title bar
@@ -97,16 +105,18 @@ Requirements
 - AGA and RTG: a much faster machine (a PiStorm runs colour games at
   full speed). RTG also needs Picasso96 and a 16-bit screen mode;
   its big menu a 1920x1080 or 1280x720 mode (else the classic menu).
+- RTG AHI: AHI 4 or later with a driver (else the sound is Paula's).
 - Memory: about four times the cartridge's size plus 256 KB (about
   16.5 MB for a 4 MB cartridge).
 
 Installation
 ------------
 Unpack the archive anywhere. In the AmiGameBoy drawer start AGA, AGA
-030 or RTG, choose Insert, pick a cartridge, then Power ON. Esc returns
-to the menu. See ReadMe.txt or AmiGameBoy.guide for the keys, the pad,
-the settings and the saves. Upgrading from 1.0: unpack over it. On a
-68030/50 start AGA 030 from now on (AGA is now the colour program).
+030, RTG or RTG AHI, choose Insert, pick a cartridge, then Power ON.
+Esc returns to the menu. See ReadMe.txt or AmiGameBoy.guide for the
+keys, the pad, the settings and the saves. Upgrading from 1.0: unpack
+over it. On a 68030/50 start AGA 030 from now on (AGA is now the colour
+program).
 AmiGameBoy.config is kept; the RTG lines (Blend, Bezel, Scanlines) can
 be added by hand, or delete the file to have it written again.
 
@@ -139,5 +149,5 @@ https://github.com/z00p/AmiGameBoy
 Reporting problems
 ------------------
 Please report a game that misbehaves with its name, the program (AGA,
-AGA 030 or RTG) and your machine at
+AGA 030, RTG or RTG AHI) and your machine at
 https://github.com/z00p/AmiGameBoy/issues

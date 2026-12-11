@@ -14,6 +14,12 @@
 ; beam at the start and end of the copy, saved after the AutoExit picture (tools/gbc_pace.py).
 
 GBC_RMAXS	=4
+	IFD	HY_DISPPACE		; test: the display's time (gbc_rdpt)
+GBC_RDPT	SET	1
+	ENDC
+	IFD	HY_DPDELAY
+GBC_RDPT	SET	1
+	ENDC
 
 	SECTION	gbcrcode,CODE
 
@@ -231,6 +237,13 @@ gbc_rtg_open:
 .cl:	clr.l	(a0)+
 .cle:	subq.l	#1,d0
 	bpl.s	.cl
+	IFD	HY_DPAUTO		; 2.8: does ScrollVPort wait for a 60 Hz display? (both
+	sf	gbc_rdp60		; pages still black: the test pans show nothing)
+	tst.b	gbc_rdbuf
+	beq.s	.dpc
+	bsr.w	gbc_dpcal
+.dpc:
+	ENDC
 	IFD	SGB_BORD		; a Super Game Boy border instead, when the cart sent one (sgb.s)
 	jsr	sgb_bopen
 	bne.s	.sbd
@@ -313,6 +326,13 @@ gbc_rtg_show:
 .nobl:
 	ELSE
 	lea	gbc_fb,a0
+	ENDC
+	IFD	HY_SYNCLOG		; test: the blend done (or none)
+	IFD	HY_SLAHI		; test: the AHI counters (sndahi.s) as the info
+	SYNCEV	7,SaHooks+2
+	ELSE
+	SYNCEV	7,HyFrames+2
+	ENDC
 	ENDC
 	move.l	gbc_rbpr,d6
 	move.w	gbc_rscale,d5
@@ -421,8 +441,21 @@ gbc_rtg_show:
 	IFD	GBC_RSDUMP		; test: the settings stepped, pictures kept (scanlines.s)
 	jsr	gbc_rsdump
 	ENDC
+	IFD	HY_SYNCLOG		; test: the copy to the screen done, the flip next
+	IFD	HY_SLAHI		; test: the AHI counters (sndahi.s) as the info
+	SYNCEV	8,SaUnder+2
+	ELSE
+	SYNCEV	8,HyFrames+2
+	ENDC
+	ENDC
 	tst.b	gbc_rdbuf
 	beq.s	.nf
+	IFD	HY_DPDELAY		; test (HY_DISPPACE): the flip asked for no sooner than
+.dpw:	bsr.w	gbc_rdpt		; HY_DPDELAY NTSC lines after the last one returned
+	sub.l	gbc_rdpt0,d0
+	cmp.l	#HY_DPDELAY,d0
+	bcs.s	.dpw
+	ENDC
 	move.l	gbc_rscr,a0		; show it: RyOffset = its half, ScrollVPort
 	lea	$2c(a0),a0		; sc_ViewPort
 	move.l	36(a0),a1		; vp_RasInfo
@@ -431,15 +464,152 @@ gbc_rtg_show:
 	beq.s	.f0
 	move.w	gbc_rh,d0
 .f0:	move.w	d0,10(a1)		; ri_RyOffset
+	IFD	HY_DPFORBID		; test: no task switch in the flip's busy-wait (the HDMI sound
+	move.l	a0,-(sp)		; driver's worker, priority 5, would take the CPU across the blank)
+	move.l	4.w,a6
+	jsr	-132(a6)		; Forbid
+	move.l	(sp)+,a0
+	ENDC
 	move.l	gbc_rgfx,a6
 	jsr	-588(a6)		; ScrollVPort
+	IFD	HY_DPFORBID
+	move.l	4.w,a6
+	jsr	-138(a6)		; Permit (the worker runs now)
+	ENDC
 	eor.b	#1,gbc_rhid		; the other one next
 .nf:
+	IFD	GBC_RDPT
+	bsr.w	gbc_rdpt
+	IFD	HY_DISPPACE		; a flip that took more than 1.5 display frames: the game
+	IFD	HY_DPAUTO		; 2.8: only on a display found to run at 60 Hz (gbc_dpcal), with
+	tst.b	gbc_rdp60		; Pacing = 60 Hz; otherwise the chipset paces, as in 2.7
+	beq.s	.dpn
+	IFD	HY_PACEOPT
+	tst.b	hy_60on
+	beq.s	.dpn
+	ENDC
+	ENDC
+	move.l	d0,d1			; is that many frames behind; hybrid_frame skips that many
+	sub.l	gbc_rdpt0,d1		; pictures (their sound made) to catch up. Over 5 frames:
+	cmp.l	#5*HY_DPLINES,d1	; a (re)start, nothing to catch up
+	bcc.s	.dpn
+	sub.l	#HY_DPLINES*3/2,d1
+	bcs.s	.dpn
+	IFD	HY_DPRESYNC		; test: a missed blank seen (ahi.s AhiFrameNext)
+	st	gbc_rddbl
+	ENDC
+.dpl:	cmp.b	#HY_MAXSKIP,gbc_rdpbh
+	bcc.s	.dpn
+	addq.b	#1,gbc_rdpbh
+	sub.l	#HY_DPLINES,d1
+	bcc.s	.dpl
+.dpn:
+	ENDC
+	move.l	d0,gbc_rdpt0
+	ENDC
+	IFD	HY_SYNCLOG		; test: the flip returned
+	IFD	HY_SLAHI		; test: the AHI counters (sndahi.s) as the info
+	SYNCEV	9,SaUnder+2
+	ELSE
+	SYNCEV	9,HyFrames+2
+	ENDC
+	ENDC
 	IFD	GBC_PACELOG
 	bsr.w	gbc_rpace1
 	ENDC
 	movem.l	(sp)+,d0-d7/a0-a6
 .x:	rts
+
+	IFD	GBC_RDPT
+	IFND	HY_DPLINES
+HY_DPLINES	=260			; NTSC chipset lines (64.14 us, PAL crystal) a display frame (60 Hz)
+	ENDC
+	IFD	HY_DPAUTO
+; ---- 2.8, gbc_rtg_open (OS alive, the double-height screen just opened, both pages black): does
+; ScrollVPort wait for the display's vertical blank, at 60 Hz? Six pans between the two pages, each
+; 2 ms after the last one's return (on the Emu68 VideoCore each then busy-waits for the next blank;
+; a pan to the page shown, or one started inside the blank, returns at once), timed on the E clock
+; (timer.device ReadEClock), under Forbid as AmiMasterGear's AmgRtgVbCal: 3 of the 6 gaps at
+; 57.5-62.5 Hz set gbc_rdp60. A board whose pan returns at once (uaegfx), a 50 Hz display, or no
+; steady period: clear, and the chipset paces as in 2.7.
+; Uses d0-d2/d6-d7/a0-a1/a6 (gbc_rtg_open keeps every register).
+GBC_DPLO	=709379*2/125		; E clocks (709379 Hz) a refresh at 62.5 Hz
+GBC_DPHI	=709379*2/115		; at 57.5 Hz
+GBC_DPGAP	=1419			; 2 ms
+gbc_dpcal:
+	lea	gbc_dptn,a0		; timer.device for ReadEClock
+	moveq	#0,d0			; (unit 0; only the base is used)
+	lea	gbc_dptr,a1
+	moveq	#0,d1
+	move.l	4.w,a6
+	jsr	-444(a6)		; OpenDevice
+	tst.l	d0
+	bne.w	.no
+	move.l	4.w,a6
+	jsr	-132(a6)		; Forbid
+	bsr.w	.now
+	move.l	d0,d6			; the last pan's return
+	moveq	#0,d2			; gaps at 60 Hz
+	moveq	#6-1,d7
+.l:	move.l	gbc_rscr,a0
+	lea	$2c(a0),a0		; sc_ViewPort
+	move.l	36(a0),a1		; vp_RasInfo: pages 1, 0, 1, 0, 1, 0 (page 0 shown at
+	moveq	#0,d0			; the end)
+	btst	#0,d7
+	beq.s	.p
+	move.w	gbc_rh,d0
+.p:	move.w	d0,10(a1)		; ri_RyOffset
+	move.l	gbc_rgfx,a6
+	jsr	-588(a6)		; ScrollVPort
+	bsr.w	.now
+	move.l	d0,d1
+	sub.l	d6,d1
+	move.l	d0,d6
+	IFD	HY_SYNCLOG		; test: 12, each gap (E clocks / 16)
+	move.l	d1,d0
+	lsr.l	#4,d0
+	move.w	d0,gbc_dplog
+	SYNCEV	12,gbc_dplog
+	ENDC
+	cmp.l	#GBC_DPLO,d1
+	bcs.s	.n
+	cmp.l	#GBC_DPHI,d1
+	bhi.s	.n
+	addq.w	#1,d2
+.n:	bsr.w	.now			; 2 ms out of the blank, so the next pan waits a whole
+	sub.l	d6,d0			; refresh
+	cmp.l	#GBC_DPGAP,d0
+	bcs.s	.n
+	dbra	d7,.l
+	move.l	4.w,a6
+	jsr	-138(a6)		; Permit
+	lea	gbc_dptr,a1
+	jsr	-450(a6)		; CloseDevice
+	cmp.w	#3,d2
+	bcs.s	.no
+	st	gbc_rdp60
+.no:	rts
+.now:	movem.l	d1/a0-a1/a6,-(sp)	; the E clock's low long -> d0
+	move.l	gbc_dptr+20,a6		; io_Device = TimerBase
+	lea	gbc_dpev,a0
+	jsr	-60(a6)			; ReadEClock
+	move.l	gbc_dpev+4,d0
+	movem.l	(sp)+,d1/a0-a1/a6
+	rts
+	ENDC
+
+; ---- test: chipset lines now (VBL count x 263 + the beam line, NTSC timing) -> d0. Uses d0-d1.
+gbc_rdpt:
+.t:	move.l	HyVblN,d1
+	move.l	$dff004,d0
+	cmp.l	HyVblN,d1
+	bne.s	.t
+	lsr.l	#8,d0
+	and.l	#$1ff,d0
+	mulu.l	#263,d1
+	add.l	d1,d0
+	rts
+	ENDC
 
 	IFD	GBC_PACELOG
 gbc_rpace0:				; the entry: VBL count, Game Boy frame, beam now
@@ -567,7 +737,23 @@ gbc_rprevw:	dc.l	0
 gbc_rblank:	dc.w	0,0,0,0,0,0	; a blank sprite: control, one line, end
 	ENDC
 
+	IFD	HY_DPAUTO
+	SECTION	gbcrdpbss,BSS
+gbc_dptr:	ds.b	40		; a timerequest for OpenDevice (gbc_dpcal)
+gbc_dpev:	ds.l	2		; EClockVal
+gbc_dplog:	ds.w	1		; (test: the sync log's info)
+	SECTION	gbcrdpdata,DATA
+gbc_dptn:	dc.b	"timer.device",0
+	even
+	ENDC
 	SECTION	gbcrdata,DATA
+	IFD	GBC_RDPT
+gbc_rdpt0:	dc.l	0		; test: gbc_rdpt at the last flip's return
+gbc_rdp60:	dc.b	0		; HY_DPAUTO: the display runs at 60 Hz (gbc_dpcal)
+gbc_rdpbh:	dc.b	0		; HY_DISPPACE: display frames behind (pictures to skip)
+gbc_rddbl:	dc.b	0		; HY_DPRESYNC: a flip missed its blank (ahi.s clears it)
+	even
+	ENDC
 gbc_rtags:
 gbc_rstw:	dc.l	$80000023,0	; SA_Width
 gbc_rsth:	dc.l	$80000024,0	; SA_Height

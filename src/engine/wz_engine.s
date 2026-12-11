@@ -25,6 +25,7 @@ WZ_HALT		equ	1			;halt bug at a sweep end; EI;HALT back to HALT
 		ENDC
 		ENDC
 		include	"wz112.i"			;Wzonka-Lad 1.12 fixes: the WZ112_ switches
+		include	"wz120.i"			;Wzonka-Lad 1.20 fixes: the WZ120_ switches
 ; Not in WZ_SYNC111 (yet): WZ_OAMBUG (the DMG OAM corruption only in mode 2, by row).
 		IFD	WZ_HALT
 WZ_EIHALTX	equ	1			;(z80_full_III.s: WZ_HALT or WZ_EIDELAY)
@@ -372,7 +373,12 @@ cmp_blank:	btst.b	#7,$40(a6)			;lcd enabled?
 cmp_lyc_normal:
 		ENDC
 
+		IFD	WZ120_LYCVBL			;AmiGameBoy WZ120_LYCVBL (wz120.s): edges only,
+		jsr	wz_lycmp			;the mode 1 blocking (the same 8 bytes).
+		bra.s	cmp_up
+		ELSE
 		btst.b	#1,irq_status_flags		;vbr effect?
+		ENDC
 		IFD	NO_LYCVBL
 		beq.s	cmp_blank_no_filtering
 		ELSE					;AmiGameBoy: LY=LYC is compared on every
@@ -680,9 +686,15 @@ gbc_vli1:
 no_timer_update_1:
 		ENDIF
 
+		IFD	WZ120_LYCVBL			;AmiGameBoy WZ120_LYCVBL (wz120.s): LY 0
+		cmp.w	#$99,gb_scanlines+2		;and its LYC compare inside line 153 (the
+		bne.s	no_ly_fix			;same 16 bytes).
+		jsr	wz_ly153
+		ELSE
 		cmp.l	#$99,gb_scanlines
 		bne.s	no_ly_fix
 		clr.b	$44(a6)				;scanline zero (short last ly).
+		ENDC
 
 no_ly_fix:	subq.b	#1,transfer_counter
 		bhi.w	no_transfer
@@ -2031,12 +2043,20 @@ lcd_irq_eh:
 
 lcd_h_blank:	btst.b	#3,$41(a6)
 		beq.s	lcd_irq_quit
+		IFD	WZ120_HBSTAT			;AmiGameBoy WZ120_HBSTAT: held back only
+		btst.b	#6,$41(a6)			;while the LYC source is on and LY = LYC
+		beq.s	lcd_hb_edge			;still holds (STAT bits 6 and 2: the STAT
+		btst.b	#2,$41(a6)			;line stays high); the same 18 bytes.
+		bne.s	lcd_irq_quit
+		nop
+		ELSE
 		btst.b	#2,irq_status_flags		;after lyc?
 		IFND	NO_HBLYC			;AmiGameBoy: only while the LYC interrupt
 		beq.s	lcd_hb_edge			;is still on (the STAT line stays high);
 		btst.b	#6,$41(a6)			;switched off since, hblank is a new edge
 		ENDC					;(Quartet: LYC handler sets STAT to $08).
 		bne.s	lcd_irq_quit
+		ENDC
 lcd_hb_edge:
 
 		IFGT	GAMEBOY_DEBUG
@@ -2061,8 +2081,14 @@ lcd_oam:	btst.b	#5,$41(a6)
 		beq.s	lcd_irq_quit
 		btst.b	#0,irq_status_flags
 		bne.s	lcd_irq_quit
+		IFD	WZ120_HBSTAT			;AmiGameBoy WZ120_HBSTAT (wz120.s): the LYC
+		jsr	wz_stathi			;source high (the same 10 bytes)
+		bne.s	lcd_irq_quit
+		nop
+		ELSE
 		btst.b	#2,irq_status_flags		;after lyc?
 		bne.s	lcd_irq_quit
+		ENDC
 		btst.b	#1,irq_status_flags		;vbr effect?
 		beq.s	lcd_oam_no_vbr_filtering
 		tst.l	gb_scanlines
@@ -3253,11 +3279,19 @@ ffxx_jmp_table:	dc.l	do_joystick
 		dc.l	rom_write				;$3f.
 
 		dc.l	lcd_mode_write
+		IFD	WZ120_IOIRQ			;AmiGameBoy WZ120_IOIRQ (wz120.s)
+		dc.l	wz_statw
+		ELSE
 		dc.l	lcd_protect
+		ENDC
 		dc.l	gb_mem_wr
 		dc.l	gb_mem_wr
 		dc.l	ly_write
+		IFD	WZ120_LYCW			;AmiGameBoy WZ120_LYCWR / WZ120_IOIRQ
+		dc.l	wz_lycw
+		ELSE
 		dc.l	lyc_write
+		ENDC
 		dc.l	dma_execute
 		dc.l	gb_mem_wr
 		dc.l	gb_mem_wr

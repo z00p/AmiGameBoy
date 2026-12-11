@@ -444,6 +444,12 @@ HyPressTab:
 HyVBL:	btst	#5,$dff01f
 	beq.s	.x
 	addq.l	#1,HyVblN
+	IFD	HY_AHI			; AHI plays (ahi.s): the OS's software interrupts run each VBL
+	tst.b	AhiPlay
+	beq.s	.nsw
+	move.w	#$8004,$dff09c
+.nsw:
+	ENDC
 	IFD	GBC_AGA			; the colour display's flip: the copper on the new list
 	tst.b	gbc_apend
 	beq.s	.nf
@@ -453,6 +459,10 @@ HyVBL:	btst	#5,$dff01f
 .nf:
 	ENDC
 	IFND	NO_SOUND
+	IFD	HY_AHI			; (Paula's voices only: ahi.s)
+	tst.b	HyVpOn
+	bne.s	.x
+	ENDC
 	tst.b	HySndPend		; noise sample switch: voice 3 DMA back on
 	beq.s	.x
 	subq.b	#1,HySndPend
@@ -498,6 +508,16 @@ GbcLineOff:
 ; NO_FRAMESKIP: draw every frame after a VBL (the game runs at the screen rate).
 hybrid_frame:
 	movem.l	d0-d7/a0-a6,-(sp)
+	IFD	HY_SYNCLOG		; test: LY 144 reached (the sound and frame-end work next)
+	IFD	HY_SLAHI		; test: the AHI counters (sndahi.s) as the info
+	SYNCEV	10,SaHooks+2
+	ELSE
+	SYNCEV	10,HyFrames+2
+	ENDC
+	ENDC
+	IFD	HY_AHI			; the Game Boy frame's sound to AHI (ahi.s)
+	jsr	AhiFrameEnd
+	ENDC
 	IFD	GBC_APROF		; test rows: the engine's lap (gbc_aga.s)
 	jsr	gbc_qeng
 	ENDC
@@ -524,6 +544,37 @@ hybrid_frame:
 	ENDC
 	IFD	HY_HOLD			; test grabs: no pacing, draw every frame at once
 	bra.w	.now
+	ENDC
+	IFD	HY_DISPPACE		; test (RTG, double buffer): the display paces the pictures:
+	tst.b	gbc_rdbuf		; no chipset VBL wait, every picture drawn, ScrollVPort
+	beq.s	.nodp			; waits for the display's vertical blank (one Game Boy
+	tst.b	gbc_rtg_on		; frame a display frame; docs/jitter-log.md)
+	beq.s	.nodp
+	IFD	HY_DPAUTO		; 2.8: only on a display found to run at 60 Hz (gbc_dpcal), with
+	tst.b	gbc_rdp60		; Pacing = 60 Hz; otherwise the chipset paces, as in 2.7
+	beq.w	.nodp
+	IFD	HY_PACEOPT
+	tst.b	hy_60on
+	beq.w	.nodp
+	ENDC
+	ENDC
+	IFD	HY_DPNOCATCH
+	bra.w	.now
+	ELSE
+	tst.b	gbc_rdpbh		; a flip took two display frames or more: the game is
+	beq.w	.now			; behind, so this picture is skipped (its sound made)
+	subq.b	#1,gbc_rdpbh
+	addq.l	#1,HySkipped
+	IFD	HY_SYNCLOG
+	SYNCEV	4,HyCreditF
+	ENDC
+	lea	TabRasCMDS,a0		; drop this frame's register log
+	moveq	#144/4-1,d0
+.dpc:	clr.l	(a0)+
+	dbra	d0,.dpc
+	bra.w	.drawn
+	ENDC
+.nodp:
 	ENDC
 	IFD	NO_FRAMESKIP
 .wait:	move.l	HyVblN,d0
@@ -653,6 +704,9 @@ hybrid_frame:
 .nomax:
 	ENDC
 .drawn:
+	IFD	HY_AHI			; the next frame's sound: SaPoll, SaFrame (ahi.s)
+	jsr	AhiFrameNext
+	ENDC
 	IFD	SGB_2P			; two players asked for: port 1 too, the CD32 reads first (sgb.s)
 	jsr	sgb_pads
 	ELSE
@@ -855,6 +909,14 @@ HY_HOLDW	SET	1
 	IFNE	AutoExit
 	cmp.l	#AutoExit,HyFrames
 	bcc.s	HyExit
+	ENDC
+	IFD	HY_AHICYC		; test: to the menu at frames HY_AHICYC and 2 x HY_AHICYC, as Esc
+	cmp.l	#HY_AHICYC,HyFrames
+	beq.s	.cyc
+	cmp.l	#2*HY_AHICYC,HyFrames
+	bne.s	.nocyc
+.cyc:	st	SalirMenu(a3)
+.nocyc:
 	ENDC
 	IFD	HY_PAUSEAT		; test: pause at frame HY_PAUSEAT, as Esc
 	cmp.l	#HY_PAUSEAT,HyFrames
@@ -1415,6 +1477,9 @@ scanline_draw:
 	rts
 	IFND	NO_SOUND
 snd_high_do:				; per line: frame sequencer step every 8192 T-cycles
+	IFD	HY_AHI			; the AHI voices' slices (ahi.s)
+	jsr	VpLine
+	ENDC
 	IFD	WZ112_APUSEQ		; (WZ112_APUSEQ: from the divider, wz112snd.s; the same
 	bra.w	snd_high_back		; 28 bytes)
 	dcb.w	12,$4e71
@@ -1638,6 +1703,15 @@ EmbedCartEnd:
 	IFND	NO_SOUND
 	include	"wz112snd.s"
 	ENDC
+	ENDC
+	IFD	WZ120_ANY		; Wzonka-Lad 1.20 fixes (wz_engine.s WZ_SYNC120): own hunk
+	include	"wz120.s"
+	ENDC
+	IFD	HY_AHI			; the RTG AHI program: the sound through AHI (own hunks)
+	include	"ahi.s"
+	include	"../ahi/sndahi.s"
+	include	"../ahi/sndmode.s"
+	include	"../ahi/sndthaw.s"
 	ENDC
 	IFD	GBC_NAMEFIX		; 2.7 Polish: the Name field as the header has it (own hunk, last)
 	include	"namefix.s"

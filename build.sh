@@ -4,6 +4,7 @@
 #   sh build.sh embed ROM       test build with ROM inside, no menu -> build/AmiGameBoy_embed + run/AmiGameBoy
 #   sh build.sh hymenu [out]    hybrid engine behind Juan's menu -> build/AmiGameBoy_hy
 #   sh build.sh rel [dir]       the release: dir/AGA, dir/AGA 030, dir/RTG (default build/rel)
+#   sh build.sh relahi [dir]    the RTG program with its sound through AHI: dir/RTG AHI (HY_AHI, src/hybrid/ahi.s)
 # Extra assembler switches: VASMDEFS="-DAutoExit=600" sh build.sh embed roms/x.gb
 cd "$(dirname "$0")" && mkdir -p build run
 defs="$VASMDEFS"; out=build/AmiGameBoy
@@ -42,7 +43,7 @@ if [ "$1" = hybrid ]; then  # stage 1 hybrid, cartridge inside: sh build.sh hybr
   echo "vasm exit $rc ($out); $(grep -c '^warning' build/hybrid.log) warnings"
   exit $rc
 fi
-if [ "$1" = rel ]; then  # the 2.0 release programs: sh build.sh rel [dir] -> dir/AGA, dir/AGA 030, dir/RTG
+if [ "$1" = rel ] || [ "$1" = relahi ]; then  # the 2.0 release programs: sh build.sh rel [dir] -> dir/AGA, dir/AGA 030, dir/RTG
   d=${2:-build/rel}; mkdir -p "$d"
   r251=${FIX-"-DHY_REL251"}   # 2.5.1 version text (FIX= : the 2.5 release)
   mfix=${FIX-"-DHY_FIX251B"}   # after 2.5, all three programs: Insert with a file name of 65+ characters (FIX= : none)
@@ -50,8 +51,13 @@ if [ "$1" = rel ]; then  # the 2.0 release programs: sh build.sh rel [dir] -> di
   # 2.6: the Wzonka-Lad 1.12 fixes, sound included (docs/wz112-log.md, 26 Nov 2026); the AGA 030
   # program without WZ112_TIMER (its cost on the 68030). WZ= : without them (FIX= WZ= : the 2.5 release,
   # WZ= alone: 2.5.1)
-  wz=${WZ-"-DWZ_SYNC112"}
-  wz030=${WZ030-${WZ-"-DWZ_SYNC112 -DWZ112_NOTIMER"}}
+  # 2.8 (z00p, 10 Dec 2026): the Wzonka-Lad 1.20 fixes (WZ_SYNC120: LY=LYC through VBlank, LYC
+  # writes, HBlank STAT, I/O interrupts; docs/wz120-log.md) in all four programs, AGA 030 too.
+  # W120= leaves them out. V28= leaves out every 2.8 change (the 2.7 programs: tools/ahigate.sh)
+  w120=${W120-"-DWZ_SYNC120"}
+  [ "${V28-x}" = "" ] && w120=""
+  wz=${WZ-"-DWZ_SYNC112 $w120"}
+  wz030=${WZ030-${WZ-"-DWZ_SYNC112 -DWZ112_NOTIMER $w120"}}
   # 2.6 (27 Nov 2026): Pacing = the menu's Screen setting, 60 Hz by default, 50 Hz and Smooth to pick
   # (HY_PACEOPT, docs/pacing-26.md), the 2.6 version text, and the Super Game Boy on the AGA program
   # only (SGB_AGA, docs/sgb-aga-log.md; AGA 030 and RTG without it), and zero-length SGB packets
@@ -72,10 +78,22 @@ if [ "$1" = rel ]; then  # the 2.0 release programs: sh build.sh rel [dir] -> di
   nfx="-DGBC_NAMEFIX"
   # 2.7 release candidate (30 Nov 2026): the 2.7 version text (HY_REL27: titles and About)
   r27="-DHY_REL27"
+  # 2.8: the version text (HY_REL28), all four programs
+  r28="-DHY_REL28"; [ "${V28-x}" = "" ] && r28=""
   if [ "${V27-x}" = "" ] || [ "${WZ-x}" = "" ]; then r8=""; srd=""; nfx=""; r27=""; fi
-  com="$com $nfx $r27"
+  if [ "${WZ-x}" = "" ]; then r28=""; fi
+  com="$com $nfx $r27 $r28"
+  # relahi: the RTG program only, its sound through AHI (HY_AHI: src/hybrid/ahi.s, docs/ahi-log.md)
+  # stage 2 (docs/ahi-log.md): HY_AHISTEREO, NR51 routes each channel left, right or both and NR50
+  # scales each side; HY_AHIHPF, the output's high-pass (the DMG's, as Mesen 2); HY_AHINOISE, the
+  # noise LFSR at its true clock on the virtual voice; HY_AHIFAST, the renderer sums a span's
+  # whole bytes before one multiply (the same output, faster). AHI2= : stage 1
+  ahi2=${AHI2-"-DHY_AHISTEREO -DHY_AHIHPF -DHY_AHINOISE -DHY_AHIFAST"}
+  ahi=""; [ "$1" = relahi ] && ahi="-DHY_AHI $ahi2"
+  if [ -z "$ahi" ]; then
   VASMDEFS="$com $r8 $srd $wz $sgbaga -DHY_GBC -DGBC_RENDER -DGBC_AGA -DHY_WAVERST -DGBC_STATWR -DGBC_APEN0=0 -DHY_DIWFRAC=2 -DGBC_CCOPT -DGBC_CCDEF -DGBC_CCMENU" sh build.sh hymenu "$d/AGA" || exit 1
   VASMDEFS="$com $wz030 -DHY_DIWFRAC=2" sh build.sh hymenu "$d/AGA 030" || exit 1
+  fi
   # 2.5: the RTG big menu (1920x1080, else 1280x720, else the classic menu); BIGSIZE=720: a 720 test
   big="-DGBC_BIGMENU -DGBC_BIG43 -DGBC_BIGFONT=1 -DGBC_BIGSIZE=${BIGSIZE-1080} -DGBC_BIGLAYOUT -DGBC_BIGHIRES"
   joy="-DGBC_JOYCFG"   # Joy type kept in AmiGameBoy.config; joy="" leaves it out (Juan's prefs only)
@@ -95,7 +113,14 @@ if [ "$1" = rel ]; then  # the 2.0 release programs: sh build.sh rel [dir] -> di
   # the space shared out evenly (GBC_BIGFILL, bigmenu.s)
   v27=${V27-"-DGBC_BIGGADS -DGBC_RTGMODE -DGBC_MDNOROW -DGBC_DISPMENU -DGBC_SUBPOS -DGBC_BIGFILL"}
   if [ "${WZ-x}" = "" ]; then v27=""; fi
-  VASMDEFS="$com $r8 $srd -DHY_GBC -DGBC_RENDER -DGBC_RTG -DGBC_RTGMENU -DGBC_RPTR -DGBC_BLEND -DGBC_RBEZ -DGBC_RSCAN     -DGBC_RBEZON -DHY_WAVERST -DGBC_STATWR -DGBC_RMENU -DGBC_CCOPT -DGBC_CCDEF -DGBC_CCMENU -DSGB -DSGB_P2 $big $joy $fix $wz $scan $v27" sh build.sh hymenu "$d/RTG" || exit 1
+  # 2.8, both RTG programs (docs/jitter-log.md, 10 Dec 2026): on a display whose flips come at
+  # 60 Hz (measured at the screen's open, HY_DPAUTO) with Pacing = 60 Hz, the display paces the
+  # pictures (HY_DISPPACE=60: no chipset VBL wait, every picture shown, a missed blank caught up),
+  # else the chipset as in 2.7; no task switch in the flip's busy-wait (HY_DPFORBID: the HDMI
+  # sound driver's worker). DP28= leaves them out; V28= or WZ= too
+  dp=${DP28-"-DHY_DISPPACE=60 -DHY_DPAUTO -DHY_DPFORBID"}
+  if [ "${V28-x}" = "" ] || [ "${WZ-x}" = "" ]; then dp=""; fi
+  VASMDEFS="$com $r8 $srd -DHY_GBC -DGBC_RENDER -DGBC_RTG -DGBC_RTGMENU -DGBC_RPTR -DGBC_BLEND -DGBC_RBEZ -DGBC_RSCAN     -DGBC_RBEZON -DHY_WAVERST -DGBC_STATWR -DGBC_RMENU -DGBC_CCOPT -DGBC_CCDEF -DGBC_CCMENU -DSGB -DSGB_P2 $big $joy $fix $wz $scan $v27 $dp $ahi" sh build.sh hymenu "$d/RTG${ahi:+ AHI}" || exit 1
   exit 0
 fi
 if [ "$1" = hymenu ]; then  # hybrid with Juan's menu, no cartridge inside: sh build.sh hymenu [out]

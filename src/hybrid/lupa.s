@@ -265,6 +265,14 @@ LupaWB:
 	move.l	d4,a0
 	tst.l	$36(a0)			; do_ToolTypes
 	beq.s	.fr
+	IFD	HY_AHI			; the AHIMODE ToolType (ahi.s)
+	lea	AhiModeNom,a1
+	bsr.w	.find
+	beq.s	.t0
+	move.l	d0,a0
+	jsr	AhiModeVal
+.t0:
+	ENDC
 	lea	LupaKAga(pc),a1
 	bsr.s	.find
 	beq.s	.t1

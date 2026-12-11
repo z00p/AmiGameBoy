@@ -1,6 +1,6 @@
 # AmiGameBoy
 
-**AmiGameBoy 2.7, community version** (30 November 2026). Download: the LhA archive on the [Releases](https://github.com/z00p/AmiGameBoy/releases) page, or Aminet misc/emu/AmiGameBoyCE.lha.
+**AmiGameBoy 2.8, community version** (12 December 2026). Download: the LhA archive on the [Releases](https://github.com/z00p/AmiGameBoy/releases) page, or Aminet misc/emu/AmiGameBoyCE.lha.
 
 AmiGameBoy is a Game Boy and Game Boy Color emulator for AGA Amigas, in
 68020+ assembly. It plays .gb and .gbc cartridges with sound, battery
@@ -12,7 +12,7 @@ z00p's community version that joins them, with sound and Game Boy Color.
 While a game runs it takes over the machine.
 
 ## Which icon to start
-There are three programs. All three have the same menu.
+There are four programs. All four have the same menu.
 
 ```
   AGA       Game Boy and Game Boy Color on the AGA screen, and the
@@ -25,6 +25,10 @@ There are three programs. All three have the same menu.
             the Super Game Boy's colours and borders, and a big menu
             on 1920x1080 and 1280x720 screens. For PiStorm RTG, BigMig
             and other graphics boards.
+  RTG AHI   (2.8) the RTG program with its sound through AHI instead
+            of Paula, in stereo: on a PiStorm with Emu68's HDMI
+            audio driver the sound comes out of the HDMI with the
+            picture. See AHI below.
 ```
 
 Mono cartridges look the same in AGA and AGA 030 (Juan's display);
@@ -43,6 +47,8 @@ AGA 030 is the program to start now (AGA is the colour one).
   The big menu needs a 1920x1080 or 1280x720 Picasso96 mode and the
   graphics memory for a screen of it; without them the menu is the
   classic one.
+- RTG AHI: AHI 4 or later (ahi.device) with a driver for your sound
+  output, such as Emu68's HDMI audio driver on a PiStorm.
 - Memory: about four times the size of the cartridge plus 256 KB, fast
   RAM for preference (a 1 MB cartridge needs about 4.3 MB free, a 4 MB
   one about 16.5 MB). The RTG program takes about 100 KB more.
@@ -53,16 +59,31 @@ Workbench: start one of the programs. In the menu choose Insert, pick a
 cartridge, then Power ON. The Insert requester lists drawers and .gb /
 .gbc files only; change the pattern in the requester to see other names.
 
-Shell: AGA game.gb (or AGA 030, or RTG, in quotes when the name has a
-space: "AGA 030" game.gb). RTG also takes RTGMODE=AUTO, RTGMODE=800x600
-or RTGMODE=$<ModeID> on the line or as a ToolType of its icon: the
-screen mode games play in, which wins over the RtgMode line.
+Shell: AGA game.gb (or AGA 030, RTG or RTG AHI, in quotes when the
+name has a space: "AGA 030" game.gb). RTG and RTG AHI also take
+RTGMODE=AUTO, RTGMODE=800x600 or RTGMODE=$<ModeID> on the line or as a
+ToolType of the icon: the screen mode games play in, which wins over
+the RtgMode line. RTG AHI also takes AHIMODE (see AHI below).
 
 Project icons: give a cartridge an icon whose default tool is one of
 the programs (with its path); a double click then starts the game.
 
 Esc goes back to the menu, Continue carries on with the game. No games
 are included: use cartridge images you may legally have.
+
+AHI (the RTG AHI program, 2.8): while a game runs, its four sound
+channels are mixed in stereo, each on the side the game puts it, and
+played through AHI at the mode's rate (48 kHz on the HDMI). The mode
+is AHI Prefs' default mode, or the one set with AHIMODE on the Shell
+line or as a ToolType of the icon:
+```
+  AHIMODE=AUTO         AHI Prefs' default mode (also with no AHIMODE)
+  AHIMODE=$001F0012    the mode with that ID (hex)
+  AHIMODE=OFF          Paula, as the RTG program
+```
+Without ahi.device, or when the mode will not open, the sound plays on
+Paula. The mix costs about 2 to 5% of the time of a frame on a fast
+68040 (measured in WinUAE).
 
 ## Controls
 Keyboard (always active):
@@ -107,6 +128,9 @@ setting a line:
 ```
   Pacing = 60 Hz  all programs: 60 Hz plays at full speed with one
                  picture for each screen frame (HDMI, modern screens);
+                 RTG and RTG AHI on a screen found to run at 60 Hz
+                 time each picture by the screen itself, so scrolling
+                 is even (2.8);
                  50 Hz is the PAL timing of 2.5 and before, for 15 kHz
                  CRTs that don't take 60 Hz; Smooth gives even motion on
                  a 50 Hz screen at about 84% speed. The menu's Screen
@@ -291,8 +315,8 @@ see rtgmenu.LICENSE.
 
 The full source is in the Source drawer (see its ReadMe.txt), and at
 https://github.com/z00p/AmiGameBoy where problems can be reported too:
-please give the game, the program (AGA, AGA 030 or RTG), your machine
-and what you saw.
+please give the game, the program (AGA, AGA 030, RTG or RTG AHI), your
+machine and what you saw.
 
 ## History
 Juan began AmiGameBoy in 1996-97; his last public version, 0.96, is on
@@ -333,6 +357,10 @@ the big menu full-size title bar gadgets and a layout that fills the
 screen, loads 4 MB cartridges on AGA and RTG, fixes the LCD status
 timing of Game Boy Color games (Shantae) and shows only the title in
 the Name field.
+Version 2.8 adds the RTG AHI program (the sound through AHI, so over
+the HDMI on a PiStorm), makes scrolling even in the RTG programs on a
+60 Hz screen, and brings the fixes of Wzonka-Lad 1.20 by Ville Helin
+to all four programs.
 
 ## Source and building
 
@@ -342,7 +370,8 @@ Licence: GNU GPL version 2 (COPYING). The CD32 pad reader
 Afrotechmods) is under the MIT licence (src/hybrid/cd32pad.LICENSE), and
 so is the big RTG menu kit (src/hybrid/rtgmenu.s, rtgmenu_data.s and the
 fonts data/rmfont_*.bin, data/rmmark_*.bin) with the RTG mode choice
-(src/hybrid/rtgmode.s, rtgmode_data.s): src/hybrid/rtgmenu.LICENSE.
+(src/hybrid/rtgmode.s, rtgmode_data.s): src/hybrid/rtgmenu.LICENSE. The
+AHI sound module in src/ahi is MIT too (src/ahi/LICENSE).
 
   src/                 Juan Antonio Gómez Gálvez's AmiGameBoy (menu,
                        GadToolsBox window code, graphics in data/)
@@ -354,17 +383,23 @@ fonts data/rmfont_*.bin, data/rmmark_*.bin) with the RTG mode choice
                        line renderer, the AGA and RTG displays), the
                        Super Game Boy (sgb.s, RTG only), the big
                        RTG menu (bigmenu.s on rtgmenu.s; redrawn
-                       pictures in data/hires_*.bin)
+                       pictures in data/hires_*.bin), the RTG AHI
+                       program's sound (ahi.s)
+  src/ahi/             the AHI sound module (stereo output through
+                       AHI while the machine is taken over)
   build.sh             the build script
   tools/embed_rom.py   for the test builds with a cartridge inside
+  tools/padtest_rom.py makes PadTest.gb (Python 3)
 
 Building: vasm 68k, Motorola syntax (vasmm68k_mot, not included, from
 http://sun.hasenbraten.de/vasm/), expected as tools/vasmm68k_mot.exe;
 edit build.sh for another name. Then
 
   sh build.sh rel build/rel
+  sh build.sh relahi build/rel
 
-gives the three released programs: build/rel/AGA, build/rel/AGA 030 and
-build/rel/RTG. The switches each one uses are listed in build.sh.
+give the four released programs: build/rel/AGA, build/rel/AGA 030,
+build/rel/RTG and build/rel/RTG AHI. The switches each one uses are
+listed in build.sh.
 src/hybrid/hybrid.asm is the main file.
 ```

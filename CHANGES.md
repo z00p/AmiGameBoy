@@ -1,5 +1,69 @@
 # Changes
 
+## 2.8
+
+AmiGameBoy 2.8, community version: a Game Boy and Game Boy Color emulator for AGA
+Amigas, on the AGA screen or a graphics board. By Juan Antonio Gómez Gálvez
+(AmiGameBoy: menu and display), Ville Helin (Wzonka-Lad: the Game Boy engine)
+and z00p (community version: sound, Game Boy Color, Super Game Boy). Also on
+Aminet: misc/emu/AmiGameBoyCE.lha.
+
+**New**
+- **RTG AHI** (a fourth program): the RTG program with its sound through AHI
+  instead of Paula. The four channels are mixed in stereo, each on the side
+  the game puts it, at the AHI mode's rate. On a PiStorm with Emu68's HDMI
+  audio driver the sound comes out of the HDMI with the picture. The mode is
+  AHI Prefs' default, or AHIMODE=$<mode ID> as a ToolType or Shell word;
+  AHIMODE=OFF plays on Paula. Without ahi.device, or when the mode will not
+  open, the sound is Paula's. The mix costs about 2 to 5% of the time of a
+  frame on a fast 68040 (measured in WinUAE).
+- **Even scrolling at 60 Hz** (RTG and RTG AHI): on a screen that runs at
+  60 Hz, with Pacing on 60 Hz, each picture is now timed by the screen
+  itself rather than by the Amiga's own 59.8 Hz frame, so no picture is
+  dropped and scrolling no longer jitters. The program checks the screen's
+  rate each time play starts; on a 50 Hz screen, with Pacing on 50 Hz or
+  Smooth, or on a graphics board that does not wait for the screen, it
+  plays as 2.7 did.
+
+**Fixes**
+- **Wzonka-Lad 1.20** (all four programs, AGA 030 too): Ville Helin's fixes
+  for the LY=LYC flag through the vertical blank, writes to LYC, the HBlank
+  status and the I/O interrupts. The one change seen in games: a line 0
+  interrupt now comes inside line 153, where the hardware raises it (Ninja
+  Gaiden Shadow, Castlevania Legends and the Chantey demo use it).
+
+**Upgrading from 2.7**: unpack over it. AmiGameBoy.config and the saves are
+kept; RTG AHI reads the same settings file.
+
+**Requirements**: as 2.7. RTG AHI also needs AHI 4 or later with a driver.
+
+**Known issues**: none.
+
+**Tried on real hardware**: an A1200 with a PiStorm (HDMI 1080p 60, Emu68's
+HDMI audio driver): RTG and RTG AHI with Tobu Tobu Girl and D-Fuzed, 30 s
+timed takes: 1 to 4 pictures dropped in 1800 (2.7: 126 to 203), no gaps in
+the AHI sound.
+
+**Tested in WinUAE**: RTG on the uaegfx board keeps the 2.7 timing (the check
+sees a board that does not wait); with the 2.8 changes left out the programs
+are byte for byte those of 2.7.
+
+**Install**: unpack AmiGameBoy-2.8.lha and start AGA, AGA 030, RTG or RTG AHI
+in the AmiGameBoy drawer. ReadMe.txt and AmiGameBoy.guide have the keys, the
+pad, the settings and the saves. No games are included: use cartridge images
+you may legally have.
+
+**Credits**: Juan Antonio Gómez Gálvez (AmiGameBoy: menu and display), Ville
+Helin (Wzonka-Lad: the Game Boy engine) and z00p (community version, sound,
+Game Boy Color, Super Game Boy, big menu, AHI); Multivac (icons and graphics
+in Juan's original), Ventzislav Tzvetkov (later small fixes to Wzonka-Lad),
+Afrotechmods / FAmiga (CD32 pad read).
+
+**Problems**: please open an issue with the game, the program (AGA, AGA 030,
+RTG or RTG AHI), your machine and what you saw.
+
+SHA-256 of AmiGameBoy-2.8.lha: 946ddba131650b91cc8992f115309e729dbddab68b7f5b1ba525ef10eef5098f
+
 ## 2.7
 
 AmiGameBoy 2.7, community version: a Game Boy and Game Boy Color emulator for AGA

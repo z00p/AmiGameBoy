@@ -121,7 +121,11 @@ HySndInit:
 	move.w	#2*127-1,d3
 	bsr.w	.lfsr7
 	lea	HyCh1,a0		; channel blocks
+	IFD	HY_AHI
+	move.l	HyVpBase,d0		; Paula's voices or the virtual ones (ahi.s)
+	ELSE
 	move.l	#$dff0a0,d0
+	ENDC
 	moveq	#0,d1
 .ch:	move.l	d0,C_VOICE(a0)
 	clr.l	C_ON(a0)
@@ -141,7 +145,11 @@ HySndInit:
 	move.b	#8,HyCh3+C_SHIFT
 	move.b	#15,HyCh3+C_VOL		; wave: full scale, NR32 shifts it
 	move.w	#$00ff,$dff09e		; ADKCON: no attach/modulation
+	IFD	HY_AHI
+	move.l	HyVpBase,a0
+	ELSE
 	lea	$dff0a0,a0
+	ENDC
 	lea	HyDuty,a1		; ch1, ch2: 12.5 % duty
 	bsr.w	.voice
 	lea	HyDuty,a1
@@ -166,7 +174,12 @@ HySndInit:
 	clr.w	HySqTier
 	ENDC
 	move.w	#8192,HySndSeq
+	IFD	HY_AHI
+	move.w	#$800f,d0		; audio DMA on (ahi.s: Paula's or the virtual voices')
+	jsr	HyAudDma
+	ELSE
 	move.w	#$800f,$dff096		; audio DMA on
+	ENDC
 	movem.l	(sp)+,d0-d3/a0-a1
 	rts
 .side:	dc.b	0,1,1,0
@@ -208,6 +221,19 @@ HySndInit:
 
 ; ---- leaving: voices silent, audio DMA off
 HySndStop:
+	IFD	HY_AHI			; Paula's voices or the virtual ones (ahi.s)
+	move.l	a0,-(sp)
+	move.l	HyVpBase,a0
+	moveq	#0,d0
+	move.w	d0,8(a0)
+	move.w	d0,24(a0)
+	move.w	d0,40(a0)
+	move.w	d0,56(a0)
+	move.w	#$000f,d0
+	jsr	HyAudDma
+	move.l	(sp)+,a0
+	rts
+	ENDC
 	moveq	#0,d0
 	move.w	d0,$dff0a8
 	move.w	d0,$dff0b8
@@ -223,6 +249,13 @@ HySndVol:
 	beq.w	.w
 	tst.b	C_MUTE(a0)
 	bne.w	.w
+	IFD	HY_AHISTEREO		; the virtual voices (ahi.s): the channel's own level, as at
+	tst.b	HyVpOn			; NR50 7; ahi.s routes it by NR51 and scales each side by NR50
+	beq.s	.pa
+	moveq	#7,d1
+	bra.w	.m
+.pa:
+	ENDC
 	move.b	RRAM+$1f25,d1		; NR51: bits 0-3 right (SO1), 4-7 left (SO2)
 	move.b	C_BIT(a0),d2
 	tst.b	C_SIDE(a0)
@@ -260,6 +293,15 @@ HySndVol:
 	ENDC
 .w:	move.l	C_VOICE(a0),a1
 	move.w	d0,8(a1)
+	IFD	HY_VOLPEEK		; (test, ahi.s) the highest AUDxVOL each voice was given
+	moveq	#0,d1
+	move.b	C_BIT(a0),d1
+	lea	HyVolPeak,a1
+	cmp.w	(a1,d1.w*2),d0
+	bls.s	.vp
+	move.w	d0,(a1,d1.w*2)
+.vp:
+	ENDC
 	rts
 
 ; Paula volume for Game Boy volume v (0-15) x NR50 side m (0-7): v*(m+1)*64/120
@@ -508,6 +550,12 @@ HySndPerWave:
 ; set between the two writes): then the wait ends after the longer of the last two periods
 ; + 2 lines. INTENA has only VERTB on, so IP/IR raise no interrupt. d0-d3 used.
 HyWaveRst:
+	IFD	HY_AHI			; the virtual voice: DMA off/on, the loop from its start at the
+	tst.b	HyVpOn			; end of the byte playing, no wait (ahi.s)
+	beq.s	.nvp
+	jmp	HyVpRst2
+.nvp:
+	ENDC
 	IFD	HY_WRSTAT		; test: d3 = start (hy_nr34 keeps d3)
 	moveq	#0,d0
 	move.w	HyWavePer,d0
@@ -621,6 +669,12 @@ HySndNoise:
 .w:	move.l	C_VOICE(a0),a6
 	move.l	a1,(a6)
 	move.w	d2,4(a6)
+	IFD	HY_AHI			; the virtual voice: DMA off/on, the new sample at the end of
+	tst.b	HyVpOn			; the byte playing, no wait (ahi.s)
+	beq.s	.nvp
+	jmp	HyVpRst3
+.nvp:
+	ENDC
 	cmp.w	#7000,d3
 	bhi.w	.later
 	ext.l	d3
@@ -644,6 +698,12 @@ HySndNoise:
 	lsr.w	#4,d0
 	lsl.w	#3,d0
 	or.w	d1,d0
+	IFD	HY_AHINOISE		; the virtual voice (ahi.s): the LFSR at its true clock
+	tst.b	HyVpOn
+	beq.s	.nvn
+	jmp	HyVpNoise
+.nvn:
+	ENDC
 	moveq	#0,d2			; clock class: 0 = Paula reaches it, 1-9 = faster
 	cmp.w	#40,d0
 	bcc.w	.cl
@@ -698,6 +758,12 @@ HySndNoise:
 .w:	move.l	C_VOICE(a0),a6
 	move.l	a1,(a6)
 	move.w	d2,4(a6)
+	IFD	HY_AHI			; the virtual voice: DMA off/on, the new sample at the end of
+	tst.b	HyVpOn			; the byte playing, no wait (ahi.s)
+	beq.s	.nvp
+	jmp	HyVpRst3
+.nvp:
+	ENDC
 	cmp.w	#7000,d3
 	bhi.w	.later
 	ext.l	d3
@@ -1372,12 +1438,22 @@ hy_nr52:
 	dbra	d3,.ch
 	move.b	#8,HyCh3+C_SHIFT
 	lea	HyDuty,a1		; duty 0 again
+	IFD	HY_AHI			; Paula's voices or the virtual ones (ahi.s)
+	move.l	HyCh1+C_VOICE,a0
+	move.l	a1,(a0)
+	move.w	#4,4(a0)
+	move.l	HyCh2+C_VOICE,a0
+	move.l	a1,(a0)
+	move.w	#4,4(a0)
+	clr.w	HySqTier
+	ELSE
 	move.l	a1,$dff0a0
 	move.l	a1,$dff0b0
 	IFND	HY_SQ8
 	move.w	#4,$dff0a4
 	move.w	#4,$dff0b4
 	clr.w	HySqTier
+	ENDC
 	ENDC
 	IFD	WZ112_PWOFF
 	jsr	hy_pwoff		; WZ112_APUOFF, WZ112_SWEEP: the same and more

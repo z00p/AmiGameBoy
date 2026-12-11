@@ -80,6 +80,9 @@ Start:	movem.l	d2-d7/a2-a6,-(sp)
 	beq.s	.wb
 	move.l	a2,a0
 	move.l	d2,d0
+	IFD	HY_AHI			; AHIMODE= among the words (ahi.s)
+	jsr	AhiModeCli
+	ENDC
 	IFD	HY_LUPA
 	jsr	LupaArgs		; -> HyArgPath, the launch words (lupa.s)
 	ELSE
@@ -229,6 +232,22 @@ HyAutoStart:
 	ENDC
 	beq.w	.x
 	jsr	PowerON
+	IFD	HY_AHICYC		; test: back to the game after each of the two pauses (hybrid.asm)
+	IFD	HY_AHITRACE
+	moveq	#97,d0		; a
+	jsr	AhiTrC
+	ENDC
+	jsr	Continue
+	IFD	HY_AHITRACE
+	moveq	#98,d0		; b
+	jsr	AhiTrC
+	ENDC
+	jsr	Continue
+	IFD	HY_AHITRACE
+	moveq	#99,d0		; c
+	jsr	AhiTrC
+	ENDC
+	ENDC
 	IFD	HY_LUPA
 	jsr	LupaAfter		; ONEGAME: the program quits now
 	ENDC
@@ -282,6 +301,9 @@ GB_Menu:
 HyMenuEmul:
 	movem.l	d0-d7/a0-a6,-(sp)
 	move.l	sp,HyMenuSP
+	IFD	HY_AHI			; AHI for this visit, OS alive (ahi.s; any failure: Paula)
+	jsr	AhiRunOpen
+	ENDC
 	tst.l	d7
 	bpl.s	.power
 	tst.l	HyEngSP			; Continue: only the same cartridge, if it ran
@@ -312,11 +334,19 @@ HyMenuEmul:
 	jsr	gbc_aga_on
 	ENDC
 	IFND	NO_SOUND
+	IFD	HY_AHI			; Paula's voices or the virtual ones as this visit has AHI (ahi.s)
+	jsr	HyVpCont
+	ELSE
 	move.w	#$800f,$dff096		; voices on again (Paula kept their samples and
 	bsr.w	HySndAllVol		; periods), volumes back
 	ENDC
+	ENDC
 	bsr.w	HyMenuPace
+	IFD	HY_AHI			; the OS's pending EXTER and SOFTINT kept (ahi.s)
+	move.w	#$7fff-AHI_KEEPRQ,$dff09c
+	ELSE
 	move.w	#$7fff,$dff09c
+	ENDC
 	move.w	#$c020,$dff09a
 	move.l	HyEngSP,sp
 	movem.l	(sp)+,d0-d7/a0-a6
@@ -464,10 +494,17 @@ HyMenuEmul:
 	jsr	gbc_aga_on
 	ENDC
 	IFND	NO_SOUND
+	IFD	HY_AHI			; Paula's voices or the virtual ones (ahi.s)
+	jsr	HyVpPick
+	ENDC
 	bsr.w	HySndInit
 	ENDC
 	bsr.w	HyMenuPace
+	IFD	HY_AHI			; the OS's pending EXTER and SOFTINT kept (ahi.s)
+	move.w	#$7fff-AHI_KEEPRQ,$dff09c
+	ELSE
 	move.w	#$7fff,$dff09c
+	ENDC
 	move.w	#$c020,$dff09a		; VBL only
 	lea	HyEngStack+HY_ENGSTACK,sp
 	bra.w	run_cartridge		; Esc -> HyMenuPause, stop -> HyMenuExit
@@ -495,6 +532,9 @@ HyMenuExit:
 	HYSTEP	20,HyFrames
 HyMenuLeave:
 	move.l	HyMenuSP,sp
+	IFD	HY_AHI			; still thawed: the AHI sound off, frozen (ahi.s)
+	jsr	AhiStop
+	ENDC
 	IFND	NO_SOUND
 	bsr.w	HySndStop
 	ENDC
@@ -531,6 +571,9 @@ HyMenuLeave:
 	IFD	HY_PCLOG		; test: the CPU log (hybrid.asm)
 	jsr	HyPcSave
 	ENDC
+	IFD	HY_AHI			; (test) GB:AmiGB.ahi, the dump (ahi.s)
+	jsr	AhiTestOut
+	ENDC
 	jsr	HyResult
 .nopic:
 	ENDC
@@ -542,6 +585,9 @@ HyMenuLeave:
 	ENDC
 HyMenuBack:
 	move.l	HyMenuSP,sp
+	IFD	HY_AHI			; OS alive: AHI closed again (ahi.s)
+	jsr	AhiRunClose
+	ENDC
 	movem.l	(sp)+,d0-d7/a0-a6
 	rts
 
@@ -781,6 +827,10 @@ tHyErrType:	dc.b	4,"Unknown cartridge type",0,"Not supported yet",0
 	IFD	GBC_RTG
 tHyErrRtg:	dc.b	4,"No RTG screen",0,"Needs a 16-bit Picasso96 mode",0
 	ENDC
+	IFD	HY_REL28		; the 2.8 release (with HY_REL20 to HY_REL27)
+HyAb0:		dc.b	"AmiGameBoy 2.8 community version",0
+HyAb1:		dc.b	"(12 December 2026)",0
+	ELSE
 	IFD	HY_REL27		; the 2.7 release (with HY_REL20 to HY_REL26)
 HyAb0:		dc.b	"AmiGameBoy 2.7 community version",0
 HyAb1:		dc.b	"(30 November 2026)",0
@@ -828,6 +878,7 @@ HyAb1:		dc.b	"(14 November 2026)",0
 	ENDC
 	ENDC
 	ENDC
+	ENDC
 HyAb2:		dc.b	"Menu and display:",0
 HyAb4:		dc.b	"Game Boy engine (Wzonka-Lad):",0
 	IFD	HY_CREDVH		; Wzonka-Lad is Ville Helin's (GitHub issue #7)
@@ -840,6 +891,13 @@ HyAb7:		dc.b	"Community version: z00p",0
 HyAb8:		dc.b	"GNU GPL v2, no warranty",0
 	IFD	HY_BNAME		; a test build's name in the titles: BUILDNAME= sh build.sh rel
 	include	"bname.i"		; (build/bname.i: HyWTitle, HySTitle "AmiGameBoy <name>")
+	ELSE
+	IFD	HY_REL28
+HyWTitle:	dc.b	"AmiGameBoy 2.8",0
+HySTitle:	dc.b	"AmiGameBoy 2.8"
+	IFND	HY_CREDZ		; (the three authors need the room)
+		dc.b	" community version"
+	ENDC
 	ELSE
 	IFD	HY_REL27
 HyWTitle:	dc.b	"AmiGameBoy 2.7",0
@@ -903,6 +961,7 @@ HySTitle:	dc.b	"AmiGameBoy 2.0 community version"
 	ELSE
 HyWTitle:	dc.b	"AmiGameBoy 1.0",0
 HySTitle:	dc.b	"AmiGameBoy 1.0 community version"
+	ENDC
 	ENDC
 	ENDC
 	ENDC

@@ -611,6 +611,9 @@ wz_p1w:		movem.l	d5/a6,-(sp)
 		ENDC
 		move.b	d6,(a6)
 		bsr.s	wz_p1edge
+		IFD	WZ120_IOIRQ			;Wzonka-Lad 1.20: the joypad interrupt
+		jsr	wz_irqchk			;before the next fetch (wz120.s)
+		ENDC
 		movem.l	(sp)+,d5/a6
 		rts
 

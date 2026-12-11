@@ -284,9 +284,22 @@ CongelaAMIGA:
 	LEA	$DFF000,A6
 	MOVE.W	#$7FFF,D7
 	MOVE.W	$1C(A6),INTENA
+	IFD	HY_AHI			; AHI open (ahi.s): its driver's interrupt is never held off, INTEN and EXTER stay
+	TST.B	AhiOn
+	BEQ.S	AhiCgL6
+	MOVE.W	#$1FFF,$9A(A6)
+	BRA.S	AhiCgL6K
+AhiCgL6:MOVE.W	D7,$9A(A6)
+AhiCgL6K:
+	ELSE
 	MOVE.W	D7,$9A(A6)
+	ENDC
 	MOVE.W	$1E(A6),INTREQ
+	IFD	HY_AHI			; the OS's pending EXTER and SOFTINT kept (ahi.s)
+	MOVE.W	#$7FFF-AHI_KEEPRQ,$9C(A6)
+	ELSE
 	MOVE.W	D7,$9C(A6)
+	ENDC
 	MOVE.W	$02(A6),DMACON
 	BTST	#6,DMACON+1
 	BEQ.S	NoBliOn
@@ -367,7 +380,11 @@ DescongelaAMIGA:
 	MOVE.W	D7,$096(A6)
 	OR.W	D6,INTENA
 	OR.W	D6,INTREQ
+	IFD	HY_AHI			; the OS's pending EXTER and SOFTINT kept (ahi.s)
+	MOVE.W	#$7FFF-AHI_KEEPRQ,$09C(A6)
+	ELSE
 	MOVE.W	D7,$09C(A6)
+	ENDC
 	NOP
 ;;	-=-=-=-==-=-=-=-=-=-=-
 	CLR.W	$180(A6)
@@ -400,7 +417,11 @@ EspIntV1:NOP
 	BTST	#$05,$01F(A6)
 	BEQ.S	EspIntV1
 	NOP
+	IFD	HY_AHI			; the OS's pending EXTER and SOFTINT kept (ahi.s)
+	MOVE.W	#$7FFF-AHI_KEEPRQ,$09C(A6)
+	ELSE
 	MOVE.W	D7,$09C(A6)
+	ENDC
 	NOP
 ;;	-=-=-=-==-=-=-=-=-=-=-
 	MOVE.W	DMACON,$096(A6)

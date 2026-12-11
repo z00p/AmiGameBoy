@@ -799,3 +799,6 @@ EmbedCartEnd:
 	IFD	WZ112_ANY		; Wzonka-Lad 1.12 fixes: own hunks, last
 	include	"wz112.s"
 	ENDC
+	IFD	WZ120_ANY		; Wzonka-Lad 1.20 fixes: own hunk, last
+	include	"wz120.s"
+	ENDC
