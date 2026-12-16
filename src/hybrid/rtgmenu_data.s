@@ -15,6 +15,9 @@ RmnSYd:		DC.W	1
 RmnBX:		DC.W	1		; the pictures' whole-number blocks
 RmnBY:		DC.W	1
 RmnFontH:	DC.W	8		; the menu font's height (RmnFont*)
+	IFD	RMN_WIDE
+RmnFontW:	DC.W	0		; the Pixel font's width (RmnFontBlob; 0: not known)
+	ENDC
 RmnOX:		DC.W	0		; the layout block's place on the screen
 RmnOY:		DC.W	0
 RmnBar0:	DC.W	11		; window tops: the small screen title bar (caller) ...
@@ -57,5 +60,8 @@ RmnKeyImg:	DS.B	20		; ... and the Amiga-key Image
 	CNOP	0,4
 RmnImgTab:	DS.B	12*RMN_IMGMAX	; source data, copy, copy size
 RmnSeen:	DS.L	RMN_SEENMAX
+	IFD	RMN_WIDEFLAG
+RmnWide:	DS.L	1		; RmnSetup: the layout is wider than the 4:3 area (its first byte)
+	ENDC
 RmnRow:		DS.B	RMN_ROWMAX
 	CNOP	0,4

@@ -25,6 +25,7 @@
 ;	... the menu runs; its DrawImage calls go through RmnDrawImage, its bevels through RmnBevel;
 ;	RmnBorders draws the side borders (4:3)
 ;	RmnFreeAll	after the menu screen has closed
+;	RmnWide	(RMN_WIDEFLAG) set by RmnSetup when the layout is wider than the 4:3 area
 ; RmnScX / RmnScY / RmnSpX / RmnSpY scale single numbers for the caller's own tables.
 ; Every routine keeps all registers except the results named.
 ; INCLUDE "rtgmenu.s" in a code section and "rtgmenu_data.s" in a data section.
@@ -172,7 +173,9 @@ RmnWBHeight:
 	rts
 
 ; ---- RmnSetup: D1/D2 = the mode's width and height, D4/D5 = the layout's width and height (640, 212),
-; D6 = 0 whole numbers, 1 whole numbers flat (SY - 1), 2 the 4:3 area. Sets RmnW, RmnH, the scales
+; D6 = 0 whole numbers, 1 whole numbers flat (SY - 1), 2 the 4:3 area, 3 (RMN_WIDE) the full width:
+; as 2, but X = the screen's width / the layout's width when the screen is wider than 4:3 (no side
+; borders; Y, the picture blocks and the font as 2's). Sets RmnW, RmnH, the scales
 ; RmnSXn/RmnSXd, RmnSYn/RmnSYd, the picture blocks RmnBX/RmnBY, RmnOX/RmnOY (the layout block
 ; centred; 4:3: centred across, at the top as Juan's menu, the spare height below) and RmnNative (4:3: frames, bevels and text at the screen's own size). D0 = 0 when no
 ; scale of at least 1 fits.
@@ -186,8 +189,15 @@ RmnSetup:
 	move.w	d4,RmnLW
 	move.w	d5,RmnLH
 	sf	RmnNative
+	IFD	RMN_WIDEFLAG
+	sf	RmnWide
+	ENDC
 	cmp.w	#2,d6
 	beq.s	.r43
+	IFD	RMN_WIDE
+	cmp.w	#3,d6
+	beq.s	.r43
+	ENDC
 	moveq	#0,d0
 	move.w	d1,d0
 	divu.w	d4,d0			; SX
@@ -247,6 +257,17 @@ RmnSetup:
 	bne.s	.b2
 	moveq	#1,d0
 .b2:	move.w	d0,RmnBY
+	IFD	RMN_WIDE
+	cmp.w	#3,d6			; the full width: X from the screen's width, Y and the
+	bne.s	.nw			; picture blocks as the 4:3 area's (the pictures keep
+	cmp.w	RmnSXn,d1		; their shape, centred in their wider place)
+	bls.s	.nw
+	move.w	d1,RmnSXn
+	IFD	RMN_WIDEFLAG
+	st	RmnWide			; wider than the 4:3 area
+	ENDC
+.nw:
+	ENDC
 	st	RmnNative
 .off:	move.w	d4,d0			; the block's place: centred
 	bsr	RmnScX
@@ -430,6 +451,9 @@ RmnFontBlob:
 	move.w	4(a2),4(a4)
 	move.b	#$40,7(a4)
 	move.w	4(a2),RmnFontH
+	IFD	RMN_WIDE
+	move.w	6(a2),RmnFontW
+	ENDC
 	moveq	#1,d0
 	bra.s	.x
 .fail:	moveq	#0,d0
@@ -1028,6 +1052,39 @@ RmnBorders:
 	move.b	30(a2),d1		; sc_BarHeight
 	addq.w	#1,d1
 	rts
+
+	IFD	GBC_BORDFILL
+; ---- RmnBordersIdle: A0 = the menu's screen. The side borders drawn again (RmnBorders), from the
+; menu's event loop each time before it waits (Juan's ControlLoop). A requester dragged over a border
+; leaves pen 0 grey when it closes, because the borders are only drawn into the screen; requesters
+; are modal, so the loop runs again once one has closed. Skipped while any window reaches into a
+; border, so nothing is painted over a window. (A LayerInfo backfill hook hung the menu before its
+; main window opened: WinUAE and the A1200, 14 Dec 2026.) Keeps every register.
+RmnBordersIdle:
+	movem.l	d0-d2/a0-a1,-(sp)
+	tst.b	RmnNative
+	beq.s	.x
+	move.w	RmnOX,d1		; d1 = the left border's width
+	beq.s	.x
+	move.w	RmnLW,d0
+	bsr	RmnScX
+	add.w	RmnOX,d0
+	move.w	d0,d2			; d2 = the right border's first column
+	move.l	4(a0),d0		; sc_FirstWindow
+.w:	beq.s	.draw
+	move.l	d0,a1
+	cmp.w	4(a1),d1		; wd_LeftEdge left of the block: over the left border
+	bgt.s	.x
+	move.w	4(a1),d0
+	add.w	8(a1),d0		; + wd_Width
+	cmp.w	d2,d0
+	bgt.s	.x			; into the right border
+	move.l	(a1),d0			; wd_NextWindow
+	bra.s	.w
+.draw:	jsr	RmnBorders
+.x:	movem.l	(sp)+,d0-d2/a0-a1
+	rts
+	ENDC
 
 ; ---- RmnPatchBevels: A0/A1 = the code range of a GadToolsBox source's Render routines, D0 = how
 ; many bevels the emulator expects there, D1 = 0: only count, 1: rewrite -> D0 = how many were found.

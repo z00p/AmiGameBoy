@@ -87,6 +87,23 @@ GBC_BIGFONT	=1
 	FAIL	"GBC_JOYCFG needs GBC_BIGLAYOUT"
 	ENDC
 	ENDC
+	IFD	GBC_WIDEMENU
+	IFND	GBC_BIG43
+	FAIL	"GBC_WIDEMENU needs GBC_BIG43"
+	ENDC
+RMN_WIDE	=1			; rtgmenu.s: RmnSetup's full width (D6 = 3), RmnFontW
+	ENDC
+	IFD	GBC_WIDELABEL
+	IFND	GBC_WIDEMENU
+	FAIL	"GBC_WIDELABEL needs GBC_WIDEMENU"
+	ENDC
+RMN_WIDEFLAG	=1			; rtgmenu.s: RmnWide
+	ENDC
+	IFD	GBC_WIDECRED
+	IFND	GBC_WIDELABEL
+	FAIL	"GBC_WIDECRED needs GBC_WIDELABEL (RmnWide)"
+	ENDC
+	ENDC
 BM_JOYDX	=217			; GBC_BIGLAYOUT: the Joy type picture's move left (Juan's pixels)
 BM_DBGN		=10			; GBC_BIGDBG: longs in the log line
 BM_BEVELS	=74			; GadToolsBox bevels in MainMenuRender .. PrefsRender
@@ -141,6 +158,12 @@ bm_init:
 	move.w	#212,d5
 	IFD	GBC_BIG43
 	moveq	#2,d6
+	IFD	GBC_WIDEMENU
+	tst.b	bm_43			; "Menu = 4:3": the centred 4:3 area, else the full width
+	bne.s	.r43
+	moveq	#3,d6
+.r43:
+	ENDC
 	ELSE
 	IFD	GBC_BIGFLAT
 	moveq	#1,d6
@@ -188,6 +211,12 @@ bm_init:
 	ENDC
 	moveq	#8,d0
 	jsr	RmnScX
+	IFD	GBC_WIDEMENU
+	tst.w	RmnFontW		; the font's own width: wider than the cell at the full
+	beq.s	.cw			; width (the same at 4:3)
+	move.w	RmnFontW,d0
+.cw:
+	ENDC
 	move.w	d0,bm_chw		; Centrar's character width (the cell)
 	move.w	RmnFontH,d0
 	move.w	d0,bm_fy		; the font's height
@@ -217,6 +246,9 @@ bm_init:
 	bra.s	.ng
 .ngx:	lea	bm_itexts(pc),a0	; the texts
 	jsr	RmnITexts
+	IFD	GBC_WIDECRED
+	bsr	bm_wcred
+	ENDC
 	lea	DirInfoText,a0		; Centrar's x and width
 	bsr	bm_centab
 	lea	DirErrorText,a0
@@ -791,6 +823,139 @@ bm_libs:
 	movem.l	(sp)+,d0-d1/a0-a1/a6
 	rts
 
+	IFD	GBC_WIDECRED
+; ---- GBC_WIDECRED (16 Dec 2026, z00p: the top right information text, "center it"): at the full
+; width (RmnWide) X is scaled by more than the font is wide, so each credit line kept its 4:3 left
+; edge and sat left of the middle. Each line's LeftEdge moves right by half of what it lost
+; (scaled 8 x length less the font's width x length), so its middle is where the 4:3 area puts it.
+; The title line is two texts ("AmiGameBoy Emulator" and "(GPL-2)"): it moves as one line, and
+; (GPL-2) keeps its place in characters after the title (else the gap between them grows).
+; Once only (RmnITexts scales each text once). The 4:3 area: no change (the two widths match).
+bm_wcred:
+	movem.l	d0-d3/a0-a3,-(sp)
+	tst.b	RmnWide
+	beq.s	.x
+	tst.b	bm_cdone
+	bne.s	.x
+	st	bm_cdone
+	move.w	RmnFontW,d3
+	beq.s	.x			; no width known: as before
+	lea	bm_cred(pc),a2
+.t:	move.l	(a2)+,d0
+	beq.s	.x
+	move.l	d0,a0
+	move.w	(a2)+,d2		; characters: 0 its length, <0 after the line before
+	bmi.s	.f
+	bne.s	.w
+	move.l	12(a0),a1		; it_IText
+	moveq	#-1,d2
+.n:	addq.w	#1,d2
+	tst.b	(a1)+
+	bne.s	.n			; d2 = its length
+.w:	move.w	d2,d0
+	lsl.w	#3,d0
+	jsr	RmnScX			; d0 = 8 x length, scaled
+	move.w	d3,d1
+	mulu	d2,d1			; d1 = what the font draws
+	sub.l	d1,d0
+	ble.s	.k
+	lsr.l	#1,d0
+	add.w	d0,4(a0)		; it_LeftEdge
+.k:	move.l	a0,a3			; the line a follower goes after
+	bra.s	.t
+.f:	neg.w	d2
+	mulu	d3,d2			; that many characters of the font
+	add.w	4(a3),d2
+	move.w	d2,4(a0)
+	bra.s	.t
+.x:	movem.l	(sp)+,d0-d3/a0-a3
+	rts
+bm_cred:					; IntuiText, characters (see .w/.f)
+	IFD	HY_CREDZ
+	dc.l	MainMenuText3		; "AmiGameBoy Emulator (GPL-2)": x 380 to 596, 27 characters
+	dc.w	27
+	dc.l	MainMenuText5		; (GPL-2) at x 540: 20 characters after the title's left
+	dc.w	-20
+	ELSE
+	dc.l	MainMenuText3
+	dc.w	0
+	dc.l	MainMenuText5
+	dc.w	0
+	ENDC
+	dc.l	MainMenuText0
+	dc.w	0
+	dc.l	MainMenuText2
+	dc.w	0
+	IFD	HY_CREDZ
+	dc.l	HyCredText0
+	dc.w	0
+	ENDC
+	dc.l	0
+	ENDC
+
+	IFD	GBC_WIDELABEL
+; ---- GBC_WIDELABEL (15 Dec 2026, z00p: "I meant left align the labels but keep the selection text
+; centered"): at the full width (RmnWide) the labels GadTools puts left of the main window's gadgets
+; start at one x in each column instead of ending against their gadgets: the left column (Joy type:)
+; at Name: and Type:'s x, the right one (Screen Options) at its leftmost label's x. Only the labels'
+; IntuiTexts move (their LeftEdge, relative to the gadget), and only to the left, so none reaches a
+; gadget; the gadgets and their centred values stay. GadToolsBox/AmiGameBoy.s calls it after making
+; the main window's gadgets, before the window opens. The 4:3 area: as before. Keeps every register.
+bm_wlabel:
+	movem.l	d0-d4/a0-a1,-(sp)
+	tst.b	RmnWide
+	beq.s	.x
+	move.l	MainMenuGadgets+GD_Insert*4,d0	; d4 = the left column's x (window): Name:'s,
+	beq.s	.x
+	move.l	d0,a1
+	move.w	4(a1),d4		; the Insert gadget's x less its NewGadget's: the border
+	sub.w	MainMenuNGads+GD_Insert*30,d4
+	add.w	MainMenuText8+4,d4	; + Name:'s x
+	move.w	MainMenuWidth,d2
+	lsr.w	#1,d2			; d2 = the middle: labels right of it are the right column's
+	move.w	#$7fff,d3		; d3 = the right column's x: its leftmost label's
+	move.l	MainMenuGList,a0
+.m:	move.l	a0,d0
+	beq.s	.m2
+	bsr.s	.lab
+	bmi.s	.mn
+	cmp.w	d2,d0
+	blt.s	.mn
+	cmp.w	d3,d0
+	bge.s	.mn
+	move.w	d0,d3
+.mn:	move.l	(a0),a0
+	bra.s	.m
+.m2:	move.l	MainMenuGList,a0
+.s:	move.l	a0,d0
+	beq.s	.x
+	bsr.s	.lab
+	bmi.s	.sn
+	move.w	d4,d1
+	cmp.w	d2,d0
+	blt.s	.s1
+	move.w	d3,d1
+.s1:	cmp.w	d0,d1			; only to the left
+	bge.s	.sn
+	sub.w	4(a0),d1
+	move.l	26(a0),a1		; gg_GadgetText
+	move.w	d1,4(a1)		; it_LeftEdge
+.sn:	move.l	(a0),a0
+	bra.s	.s
+.x:	movem.l	(sp)+,d0-d4/a0-a1
+	rts
+; a0 = a gadget -> d0 = the window x its label starts at (N clear), or -1 (N set): no label left of it
+.lab:	move.l	26(a0),d0
+	beq.s	.ln
+	move.l	d0,a1
+	move.w	4(a1),d0
+	bpl.s	.ln
+	add.w	4(a0),d0
+	rts
+.ln:	moveq	#-1,d0
+	rts
+	ENDC
+
 ; a Centrar table (A0): entries IntuiText, x, width (longs), ended by a 0 IntuiText: x, width scaled
 bm_centab:
 	move.l	(a0),d0
@@ -806,6 +971,21 @@ bm_centab:
 	lea	12(a0),a0
 	bra.s	bm_centab
 .x:	rts
+
+	IFD	GBC_BORDFILL
+; ---- Juan's ControlLoop, before each WaitPort: the side borders drawn again if a requester has
+; been over one (rtgmenu.s RmnBordersIdle). Keeps every register and the flags' users don't care.
+bm_bordidle:
+	tst.b	bm_on
+	beq.s	.x
+	move.l	a0,-(sp)
+	move.l	Scr,a0
+	cmp.w	#0,a0
+	beq.s	.n
+	jsr	RmnBordersIdle
+.n:	move.l	(sp)+,a0
+.x:	rts
+	ENDC
 
 ; ---- Juan's DrawImage calls (hooks for JSR/JMP -114(A6), A6 = Intuition): A0 = RastPort, A1 =
 ; Image, D0 = x in the window, D1 = y in the window + the screen font's height (his convention).
@@ -928,10 +1108,14 @@ bm_exit:
 	sf	bm_on
 .x:	rts
 
-; ---- "Menu = Large | Classic" in PROGDIR:AmiGameBoy.config -> bm_classic (no file or no line: Large)
+; ---- "Menu = Large | Classic | 4:3" in PROGDIR:AmiGameBoy.config -> bm_classic, bm_43 (GBC_WIDEMENU; no
+; file or no line: Large, the full width)
 bm_config:
 	movem.l	d0-d4/a0-a2/a6,-(sp)
 	sf	bm_classic
+	IFD	GBC_WIDEMENU
+	sf	bm_43
+	ENDC
 	move.l	HyDosBase,d0
 	beq	.x
 	move.l	d0,a6
@@ -983,6 +1167,12 @@ bm_config:
 	bra.s	.next
 .menu:	move.b	(a0),d0
 	or.b	#$20,d0
+	IFD	GBC_WIDEMENU
+	cmp.b	#"4",d0			; 4:3
+	bne.s	.n43
+	st	bm_43
+.n43:
+	ENDC
 	cmp.b	#"c",d0			; Classic
 	bne.s	.next
 	st	bm_classic
@@ -1084,6 +1274,13 @@ bm_fy:		dc.w	8		; the menu font's height
 	cnop	0,4
 bm_mode:	dc.l	0,0,0,0		; ModeID, width, height, depth
 bm_want:	dc.l	0		; the height asked (GBC_BIGSIZE 1080: 1080, then 720)
+	IFD	GBC_WIDEMENU
+bm_43:		dc.b	0		; "Menu = 4:3": the centred 4:3 area (default: the full width)
+	IFD	GBC_WIDECRED
+bm_cdone:	dc.b	0		; the credit lines moved (bm_wcred)
+	ENDC
+	even
+	ENDC
 	include	"rtgmenu_data.s"
 	IFD	GBC_BIG43
 	cnop	0,4

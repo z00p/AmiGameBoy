@@ -1,2 +1,2 @@
-ahi-framework (asm/) commit 2e8f246, copied byte for byte: sndahi.s, sndmode.s, sndthaw.s.
-Fix bugs there first, then copy.
+ahi-framework (asm/) commit adff81b (sndmode API 2, sndahi API 2), copied byte for byte: sndahi.s,
+sndmode.s, sndthaw.s (sndthaw.s unchanged since 2e8f246). Fix bugs there first, then copy.

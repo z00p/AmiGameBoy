@@ -260,11 +260,23 @@ LupaWB:
 	move.l	HyDosBase,a6
 	jsr	-126(a6)		; CurrentDir back
 	tst.l	d4
+	IFD	HY_GAMESDIR
+	beq.w	.cl			; (the GAMES ToolType below)
+	ELSE
 	beq.s	.cl
+	ENDC
 	move.l	d5,a6
 	move.l	d4,a0
 	tst.l	$36(a0)			; do_ToolTypes
 	beq.s	.fr
+	IFD	HY_GAMESDIR		; GAMES: the requester's folder when the saved one is gone
+	lea	HyGamesNom,a1
+	bsr.w	.find
+	beq.s	.tg
+	move.l	d0,a0
+	jsr	HyGamesSet
+.tg:
+	ENDC
 	IFD	HY_AHI			; the AHIMODE ToolType (ahi.s)
 	lea	AhiModeNom,a1
 	bsr.w	.find

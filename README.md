@@ -1,6 +1,6 @@
 # AmiGameBoy
 
-**AmiGameBoy 2.8, community version** (12 December 2026). Download: the LhA archive on the [Releases](https://github.com/z00p/AmiGameBoy/releases) page, or Aminet misc/emu/AmiGameBoyCE.lha.
+**AmiGameBoy 2.9, community version** (16 December 2026). Download: the LhA archive on the [Releases](https://github.com/z00p/AmiGameBoy/releases) page, or Aminet misc/emu/AmiGameBoyCE.lha.
 
 AmiGameBoy is a Game Boy and Game Boy Color emulator for AGA Amigas, in
 68020+ assembly. It plays .gb and .gbc cartridges with sound, battery
@@ -12,7 +12,7 @@ z00p's community version that joins them, with sound and Game Boy Color.
 While a game runs it takes over the machine.
 
 ## Which icon to start
-There are four programs. All four have the same menu.
+There are three programs. All three have the same menu.
 
 ```
   AGA       Game Boy and Game Boy Color on the AGA screen, and the
@@ -21,15 +21,15 @@ There are four programs. All four have the same menu.
   AGA 030   Game Boy only, on the AGA screen. For an A1200 with a
             68030/50 and other machines too slow for colour.
   RTG       Game Boy and Game Boy Color on a graphics board (a 16-bit
-            Picasso96 screen mode), with the screen surround on, and
-            the Super Game Boy's colours and borders, and a big menu
-            on 1920x1080 and 1280x720 screens. For PiStorm RTG, BigMig
-            and other graphics boards.
-  RTG AHI   (2.8) the RTG program with its sound through AHI instead
-            of Paula, in stereo: on a PiStorm with Emu68's HDMI
-            audio driver the sound comes out of the HDMI with the
-            picture. See AHI below.
+            Picasso96 screen mode), with a screen surround, the Super
+            Game Boy's colours and borders, and a big menu on 1920x1080
+            and 1280x720 screens. For PiStorm RTG, BigMig and other
+            graphics boards.
 ```
+
+AGA and RTG can play their sound through AHI instead of Paula, in
+stereo: a choice in the Sound menu (see Sound menu below). There is no
+separate AHI program any more.
 
 Mono cartridges look the same in AGA and AGA 030 (Juan's display);
 RTG draws them in the menu's palette. Coming from 1.0 on a 68030/50:
@@ -47,8 +47,9 @@ AGA 030 is the program to start now (AGA is the colour one).
   The big menu needs a 1920x1080 or 1280x720 Picasso96 mode and the
   graphics memory for a screen of it; without them the menu is the
   classic one.
-- RTG AHI: AHI 4 or later (ahi.device) with a driver for your sound
-  output, such as Emu68's HDMI audio driver on a PiStorm.
+- Sound Output AHI (AGA and RTG): AHI 4 or later (ahi.device) with a
+  driver for your sound output, such as Emu68's HDMI audio driver on a
+  PiStorm, and a 68040 or 68060.
 - Memory: about four times the size of the cartridge plus 256 KB, fast
   RAM for preference (a 1 MB cartridge needs about 4.3 MB free, a 4 MB
   one about 16.5 MB). The RTG program takes about 100 KB more.
@@ -58,12 +59,15 @@ AGA 030 is the program to start now (AGA is the colour one).
 Workbench: start one of the programs. In the menu choose Insert, pick a
 cartridge, then Power ON. The Insert requester lists drawers and .gb /
 .gbc files only; change the pattern in the requester to see other names.
+If the drawer it remembers has gone, it opens in the drawer named by
+the icon's GAMES ToolType (GAMES=Work:GameBoy, say), else in the
+program's own drawer.
 
-Shell: AGA game.gb (or AGA 030, RTG or RTG AHI, in quotes when the
-name has a space: "AGA 030" game.gb). RTG and RTG AHI also take
-RTGMODE=AUTO, RTGMODE=800x600 or RTGMODE=$<ModeID> on the line or as a
-ToolType of the icon: the screen mode games play in, which wins over
-the RtgMode line. RTG AHI also takes AHIMODE (see AHI below).
+Shell: AGA game.gb (or AGA 030 or RTG; put the name in quotes when it
+has a space: "AGA 030" game.gb). RTG also takes RTGMODE=AUTO,
+RTGMODE=800x600 or RTGMODE=$<ModeID> on the line or as a ToolType of
+the icon: the screen mode games play in, which wins over the RtgMode
+line. AGA and RTG also take AHIMODE (see Sound menu below).
 
 Project icons: give a cartridge an icon whose default tool is one of
 the programs (with its path); a double click then starts the game.
@@ -71,19 +75,75 @@ the programs (with its path); a double click then starts the game.
 Esc goes back to the menu, Continue carries on with the game. No games
 are included: use cartridge images you may legally have.
 
-AHI (the RTG AHI program, 2.8): while a game runs, its four sound
-channels are mixed in stereo, each on the side the game puts it, and
-played through AHI at the mode's rate (48 kHz on the HDMI). The mode
-is AHI Prefs' default mode, or the one set with AHIMODE on the Shell
-line or as a ToolType of the icon:
+## Sound menu
+The Sound menu (all three programs; after Options, before Display in
+RTG) has Juan's Sound Emulation item, moved from Options, then:
+
+Sound Output:
 ```
-  AHIMODE=AUTO         AHI Prefs' default mode (also with no AHIMODE)
-  AHIMODE=$001F0012    the mode with that ID (hex)
-  AHIMODE=OFF          Paula, as the RTG program
+  Paula   the Amiga's own sound chip, as always. The default.
+  AHI     the sound goes through AHI, to an AHI sound card or the
+          PiStorm's HDMI audio. The game's four channels are mixed in
+          stereo, each on the side the game puts it. Greyed below a
+          68040, and always in AGA 030.
 ```
-Without ahi.device, or when the mode will not open, the sound plays on
-Paula. The mix costs about 2 to 5% of the time of a frame on a fast
-68040 (measured in WinUAE).
+
+AHI Mode (greyed while Sound Output is Paula):
+```
+  The first line shows the mode, such as "AHI: UAE :16 bit HIFI
+  Stereo++", or "AHI default" for AHI Prefs' default mode.
+  Pick AHI Mode...   AHI's mode requester. Picking a mode also sets
+                     Sound Output to AHI.
+  Automatic          the default mode in AHI Prefs.
+```
+
+Tip: with the PiStorm's HDMI audio the low latency mode plays more
+smoothly. Automatic picks it unless AHI Prefs says otherwise.
+
+AHI on the AGA screen is untested. With the PiStorm's HDMI sound (Emu68
+HDMI modes) it's only heard if the AGA picture also goes out through
+that HDMI; other AHI drivers (WinUAE, sound cards) play as normal. With
+an Emu68 HDMI mode the AGA program says so in a requester when you
+choose AHI or a mode, and its window title reads "Sound: AHI (AGA:
+heard only with the AGA picture on the PiStorm HDMI)".
+
+Changes take effect at the next Power ON or Continue. Save Prefs keeps
+them (in S:AmiGameBoy.prefs; files from older versions load as Paula).
+
+AHIMODE, on the Shell line or as a ToolType of the icon, wins over the
+saved choice; a menu choice replaces it until the program quits:
+```
+  AHIMODE=OFF          Paula
+  AHIMODE=AUTO         AHI, AHI Prefs' default mode
+  AHIMODE=$001A0000    AHI, the mode with that ID (hex; 0x001A0000 too)
+```
+A mode that no longer exists gives the saved mode, then the default.
+
+After a game the menu window's title says what the sound played on
+when AHI was chosen:
+```
+  Sound: AHI: <mode name>     (on AGA with an Emu68 HDMI mode, the
+                              title quoted above)
+  Sound: Paula (no ahi.device)          AHI isn't installed.
+  Sound: Paula (the AHI mode didn't open)
+                                        the mode won't open, or another
+                                        program has it.
+  Sound: Paula (AHI stopped, Paula took over)
+                                        the AHI driver stopped during
+                                        the game.
+  Sound: Paula (AHI mode too slow: pick a low latency mode)
+                                        the mode mixed in large bursts
+                                        and the sound dropped out.
+  Sound: Paula (AHI needs a 68040 or 68060)
+  Sound: Paula (an AHI Paula mode: Paula plays direct)
+                                        the mode was one of AHI's own
+                                        Paula modes, so the game played
+                                        on Paula without going through
+                                        AHI.
+```
+
+The mix costs about 2 to 5% of the time of a frame on a fast 68040
+(measured in WinUAE).
 
 ## Controls
 Keyboard (always active):
@@ -123,19 +183,18 @@ there changes the line in the file (the bezel shows from the next
 Continue, Super Game Boy from the next Power ON). In the RTG big menu,
 Surround, Scanlines and Style in Screen Options set the same lines (see
 The menu). The menu's Screen setting writes the Pacing line. One
-setting a line:
+setting per line:
 
 ```
-  Pacing = 60 Hz  all programs: 60 Hz plays at full speed with one
+  Pacing = 60 Hz  all programs. 60 Hz plays at full speed with one
                  picture for each screen frame (HDMI, modern screens);
-                 RTG and RTG AHI on a screen found to run at 60 Hz
-                 time each picture by the screen itself, so scrolling
-                 is even (2.8);
-                 50 Hz is the PAL timing of 2.5 and before, for 15 kHz
-                 CRTs that don't take 60 Hz; Smooth gives even motion on
-                 a 50 Hz screen at about 84% speed. The menu's Screen
-                 setting: NTSC (60Hz), PAL (50Hz), PAL Smooth. No line:
-                 60 Hz.
+                 on a screen that runs at 60 Hz the RTG program times
+                 each picture by the screen itself, so scrolling is
+                 even. 50 Hz is the PAL timing of 2.5 and before, for
+                 15 kHz CRTs that don't take 60 Hz. Smooth gives even
+                 motion on a 50 Hz screen at about 84% speed. The
+                 menu's Screen setting: NTSC (60Hz), PAL (50Hz), PAL
+                 Smooth. No line: 60 Hz.
 ```
 
 ```
@@ -173,7 +232,9 @@ setting a line:
                  when you pick one in the menu; it wins over the one
                  saved by Save Prefs. Without the line, Save Prefs' one.
   Menu = Classic RTG: the classic menu even where the big one would
-                 open. Not in the file unless you add it.
+                 open. Menu = 4:3: the big menu in a 4:3 area in the
+                 middle of a wide screen, with dark sides, as in 2.8.
+                 Neither is in the file unless you add it.
   RtgMode = Auto RTG: the screen mode games play in. Auto lets the
                  program pick; a mode picked in Display > RTG mode is
                  written as its $ModeID (800x600 works too). RTGMODE=
@@ -198,13 +259,13 @@ round it (on RTG in place of the screen surround). The whole border is
 on the screen (on RTG the game is drawn a size smaller where it would
 not fit).
 
-Options menu (RTG: Display menu), Super Game Boy: ticked (the default)
-is Auto, unticked is Off, the plain Game Boy look. The tick writes the
-line
-Super Game Boy = Auto (or Off) in AmiGameBoy.config and counts from
-the next Power ON. In the big menu, Surround sets the bezel and Super
-Game Boy together (see The menu), and the ticks keep in step: ticking
-Super Game Boy ticks Bezel, unticking Bezel unticks Super Game Boy.
+The Super Game Boy tick is in the Options menu (RTG: Display menu).
+Ticked (the default) is Auto; unticked is Off, the plain Game Boy look.
+The tick writes the line Super Game Boy = Auto (or Off) in
+AmiGameBoy.config and counts from the next Power ON. In the big menu,
+Surround sets the bezel and Super Game Boy together (see The menu), and
+the ticks keep in step: ticking Super Game Boy ticks Bezel, unticking
+Bezel unticks Super Game Boy.
 
 Cartridges made for both the Game Boy and the Game Boy Color that have
 Super Game Boy extras run as a real Super Game Boy runs them: in mono,
@@ -251,14 +312,19 @@ The menu itself keeps its own screen.
 
 Big menu (RTG): with a 1920x1080 Picasso96 mode, else a 1280x720 one,
 the RTG program opens the menu on a screen of that size: the same menu
-in a 4:3 area at the top of the screen, drawn at the screen's own
+across the whole width of the screen, drawn at the screen's own
 sharpness with a clear font and a redrawn logo and controller pictures.
-Games play in the mode set by RTG mode (above). Without either mode,
-or with the line Menu = Classic in AmiGameBoy.config, the menu is the
+The boxes get wider; the text and pictures keep their size and sit in
+the middle of their boxes, and the labels beside the settings start at
+the left of their group. The line Menu = 4:3 in AmiGameBoy.config
+gives the old layout instead: a 4:3 area in the middle of the screen
+with dark sides (painted dark again when a requester that was over
+them closes). Games play in the mode set by RTG mode (above).
+Without either mode, or with the line Menu = Classic, the menu is the
 classic one. The mouse pointer keeps its normal size (small at
 1920x1080).
 
-The big menu's Screen Options has two more settings in place of the
+The big menu's Screen Options has these settings in place of the
 Emulation Speed box (never active):
 ```
   Surround   Off: no bezel and no Super Game Boy, the plain Game Boy
@@ -274,10 +340,10 @@ Emulation Speed box (never active):
   Style      the scanline style (Hard 25%, 50%, 75%, Blended light,
              Blended, Blended strong), the ScanlineStyle line.
 ```
-All three follow the Display menu and the other way round. In the
-RTG classic menu, Scanline style is in the Display menu and Style
-takes the place of the Refresh row. The big menu's windows have
-full-size close and depth gadgets in their title bars.
+All three keep in step with the Display menu. In the RTG classic menu,
+Scanline style is in the Display menu and Style takes the place of the
+Refresh row. The big menu's windows have full-size close and depth
+gadgets in their title bars.
 
 Joy type (RTG, big and classic menu): the one you pick is kept at once
 in AmiGameBoy.config (Joy type line) and comes back the next time the
@@ -292,8 +358,8 @@ program starts, without Save Prefs.
   own sound, and players 3 and 4 in its multi-player games.
 - From the original menu, not connected in this version: frozen games
   (snapshots), cheats and the monitor. Keyboard, joystick and CD32 pad
-  are always active, whatever the Joy type (Standard Joypad: see the
-  joystick above).
+  are always active, whatever the Joy type (Standard Joypad: see
+  Controls above).
 - AGA: a picture with more than 255 colours at once loses some (rare).
 Cartridge types MBC1, MBC2, MBC3 (with the clock) and MBC5 are handled.
 
@@ -315,7 +381,7 @@ see rtgmenu.LICENSE.
 
 The full source is in the Source drawer (see its ReadMe.txt), and at
 https://github.com/z00p/AmiGameBoy where problems can be reported too:
-please give the game, the program (AGA, AGA 030, RTG or RTG AHI), your
+please give the game, the program (AGA, AGA 030 or RTG), your
 machine and what you saw.
 
 ## History
@@ -361,6 +427,11 @@ Version 2.8 adds the RTG AHI program (the sound through AHI, so over
 the HDMI on a PiStorm), makes scrolling even in the RTG programs on a
 60 Hz screen, and brings the fixes of Wzonka-Lad 1.20 by Ville Helin
 to all four programs.
+Version 2.9 adds a Sound menu: Paula or AHI in both the AGA and the RTG
+program, so there is no separate RTG AHI program. The RTG big menu now
+fills the whole width of a widescreen mode (Menu = 4:3 for the old
+layout), and Insert no longer opens on the list of volumes when its
+remembered drawer has gone.
 
 ## Source and building
 
@@ -381,10 +452,10 @@ AHI sound module in src/ahi is MIT too (src/ahi/LICENSE).
                        engine, sound, CD32 pad, the menu's glue, and
                        Game Boy Color (gbc_*.s: the colour engine, the
                        line renderer, the AGA and RTG displays), the
-                       Super Game Boy (sgb.s, RTG only), the big
+                       Super Game Boy (sgb.s; sgbaga.s on AGA), the big
                        RTG menu (bigmenu.s on rtgmenu.s; redrawn
-                       pictures in data/hires_*.bin), the RTG AHI
-                       program's sound (ahi.s)
+                       pictures in data/hires_*.bin), the Sound menu
+                       (sndmenu.s) and the sound through AHI (ahi.s)
   src/ahi/             the AHI sound module (stereo output through
                        AHI while the machine is taken over)
   build.sh             the build script
@@ -395,11 +466,9 @@ Building: vasm 68k, Motorola syntax (vasmm68k_mot, not included, from
 http://sun.hasenbraten.de/vasm/), expected as tools/vasmm68k_mot.exe;
 edit build.sh for another name. Then
 
-  sh build.sh rel build/rel
-  sh build.sh relahi build/rel
+  sh build.sh snd build/rel
 
-give the four released programs: build/rel/AGA, build/rel/AGA 030,
-build/rel/RTG and build/rel/RTG AHI. The switches each one uses are
-listed in build.sh.
+gives the three released programs: build/rel/AGA, build/rel/AGA 030 and
+build/rel/RTG. The switches each one uses are listed in build.sh.
 src/hybrid/hybrid.asm is the main file.
 ```

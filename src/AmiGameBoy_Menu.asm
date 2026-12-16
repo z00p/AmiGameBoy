@@ -480,7 +480,11 @@ About:
 HelpPage:
 	BSR	DisMouse
 	MOVEM.L	MCeros,D0-D7/A0-A6
+	IFD	HY_GAMESDIR
+	JSR	OpenHelpPageWindow	; hybrid: HyDrawerChk's ToolType put it out of BSR reach (RTG)
+	ELSE
 	BSR	OpenHelpPageWindow
+	ENDC
 
 	MOVEQ	#20,D0
 	MOVEQ	#16,D1
@@ -960,6 +964,9 @@ NoSaveBatt2:
 	BSR	DisMouse
 
 	MOVE.L	InsReqBase,A0
+	IFD	HY_GAMESDIR
+	JSR	HyDrawerChk		; hybrid: a saved drawer that is gone -> the games folder
+	ENDC
 	IFD	HY_ASLPAT
 	LEA	HyInsTags,A1		; hybrid: cartridges and drawers only (hybrid/menu.s)
 	ELSE
@@ -1922,11 +1929,20 @@ CogeCheck:
 	OR.W	D1,D0
 	IFD	GBC_DISPMENU	; hybrid 2.7: the item where it is now (hybrid/dispmenu.s)
 	JSR	dm_code
+	ELSE
+	IFD	AGB_SOUNDMENU	; hybrid: AGA, Sound Emulation in the Sound menu (hybrid/sndmenu.s)
+	JSR	sm_code
+	ENDC
 	ENDC
 	JSR	-$90(A6)		; ItemAdress (A0,d0)
 	MOVE.L	D0,A0
 	BTST	#0,$C(A0)
 	RTS
+	IFD	AGB_SOUNDMENU	; hybrid: AGA 030 (no AHI), the Sound menu's two hooks (here and in
+	IFND	HY_AHI		; GadToolsBox) and this make the engine behind move by 256 bytes:
+	DS.B	SM_PAD030	; its place modulo the 68030's caches as in 2.8 (hybrid/sndmenu.s)
+	ENDC
+	ENDC
 
 ; -----------------------------------
 
@@ -3053,6 +3069,9 @@ Control:
 	MOVE.L	-12(A1),A0
 	MOVE.L	(A0),-(SP)
 ControlLoop:
+	IFD	GBC_BORDFILL
+	JSR	bm_bordidle		; hybrid: the big RTG menu's side borders drawn again (bigmenu.s)
+	ENDC
 	MOVE.L	(SP),A0
 	MOVE.L	$56(A0),A0
 	MOVE.L	$4,A6
@@ -3300,8 +3319,17 @@ GetGadgetValue:
 PunterosMenu:
 	DC.L	MenuProject
 	DC.L	MenuCartridges
+	IFD	AGB_SOUNDMENU		; hybrid: the Sound menu, menu 3 (hybrid/sndmenu.s)
+	IFD	GBC_DISPMENU		; (Display, menu 4: dm_pick makes it Options)
+	DC.L	MenuOptions
+	ELSE
+	DC.L	sm_opts			; Options without Sound Emulation (AGA)
+	ENDC
+	DC.L	sm_table,0
+	ELSE
 	DC.L	MenuOptions
 	DC.L	0,0
+	ENDC
 
 MenuProject:
 	DC.L	About			; About

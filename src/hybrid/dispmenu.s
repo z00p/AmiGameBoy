@@ -37,7 +37,11 @@
 	ENDC
 
 DM_OPTIONS	=2			; Juan's Options menu
+	IFD	AGB_SOUNDMENU		; the Sound menu before it (sndmenu.s)
+DM_DISPLAY	=4
+	ELSE
 DM_DISPLAY	=3			; the new one
+	ENDC
 DM_WIDE		=4			; blanks added to "RTG mode: ..." for the layout
 
 	SECTION	dispmenucode,CODE
@@ -106,6 +110,9 @@ dm_trim:
 	IFD	GBC_SUBPOS		; 2.7 Polish: the submenus at their item's right edge
 	bsr.s	dm_subpos
 	ENDC
+	IFD	AGB_SOUNDMENU		; and the Sound menu's (sndmenu.s)
+	jsr	sm_layout
+	ENDC
 	rts
 
 	IFD	GBC_SUBPOS
@@ -154,13 +161,24 @@ dm_subpos:
 
 ; the old Options items (Juan's 0-15, then 16 line, 17 Bezel, 18 Scanlines, 19 Scanline style,
 ; 20 LCD Colours, 21 Super Game Boy, 22 RTG mode) -> new menu << 8 | new item
+	IFD	AGB_SOUNDMENU		; Sound Emulation (9) first in the Sound menu (3), the
+dm_fwd:					; Options items after it one up, Display menu 4
+	dc.w	$0400,$0200,$0201,$0202,$0203,$0204,$0205,$0206	; 0-7
+	dc.w	$0402,$0300,$0207,$0208,$0401,$0209,$020a,$020b	; 8-15
+	dc.w	$0403,$0407,$0408,$0409,$0404,$0405,$040b	; 16-22
+	ELSE
 dm_fwd:
 	dc.w	$0300,$0200,$0201,$0202,$0203,$0204,$0205,$0206	; 0-7
 	dc.w	$0302,$0207,$0208,$0209,$0301,$020a,$020b,$020c	; 8-15
 	dc.w	$0303,$0307,$0308,$0309,$0304,$0305,$030b	; 16-22
+	ENDC
 DM_OLDN		=(*-dm_fwd)/2
 ; the new Options items -> the old ones
+	IFD	AGB_SOUNDMENU
+dm_opt:	dc.b	1,2,3,4,5,6,7,10,11,13,14,15
+	ELSE
 dm_opt:	dc.b	1,2,3,4,5,6,7,9,10,11,13,14,15
+	ENDC
 DM_OPTN		=*-dm_opt
 ; the Display items -> the old ones (lines: 16)
 dm_dis:	dc.b	0,12,8,16,20,21,16,17,18,19,16,22

@@ -1,5 +1,95 @@
 # Changes
 
+## 2.9
+
+AmiGameBoy 2.9, community version: a Game Boy and Game Boy Color emulator for AGA
+Amigas, on the AGA screen or a graphics board. By Juan Antonio Gómez Gálvez
+(AmiGameBoy: menu and display), Ville Helin (Wzonka-Lad: the Game Boy engine)
+and z00p (community version: sound, Game Boy Color, Super Game Boy). Also on
+Aminet: misc/emu/AmiGameBoyCE.lha.
+
+**Sound menu**
+- **Sound menu**: all three programs have a Sound menu after Options. It
+  holds Juan's Sound Emulation item, moved from Options, then Sound Output
+  and AHI Mode.
+- **Sound Output**: Paula (the default) or AHI, in the AGA and RTG programs.
+  AHI plays on an AHI sound card or the PiStorm's HDMI audio, in stereo, and
+  is greyed below a 68040. AGA 030 is Paula only.
+- **AHI Mode**: shows the mode in use. Pick AHI Mode... opens AHI's mode
+  requester in the middle of the menu, in the menu's font, with the current
+  mode selected. Automatic uses AHI Prefs' default mode. Long mode names show
+  in full.
+- **AHI's own Paula modes**: the game plays on Paula directly. Through AHI
+  they gave only clicks.
+- **Saved**: changes take effect at the next Power ON or Continue. Save Prefs
+  keeps them. A prefs file from 2.8 or before loads as Paula.
+- **What played**: after a game that should have used AHI, the menu's title
+  bar says "Sound: AHI: <mode name>", or "Sound: Paula" and the reason.
+- **AHIMODE=OFF|AUTO|<mode ID>**: a ToolType or Shell word, now in AGA and
+  RTG. It wins over the saved setting for that run.
+- **AHI on the AGA screen**: untested. With the PiStorm's HDMI audio it's
+  only heard if the AGA picture also goes out through that HDMI, and the AGA
+  program says so in a requester when AHI is chosen. Other AHI drivers play
+  as normal.
+- **RTG AHI**: no longer in the package. AHI is a Sound menu choice in AGA
+  and RTG instead.
+
+**Big RTG menu**
+- **Whole width**: on a 1920x1080 or 1280x720 screen the big menu now fills
+  the screen from side to side, with no dark sides. The boxes get wider; the
+  text, logo and pictures keep their size and shape and sit in the middle of
+  their boxes. The labels beside the settings line up at the left of their
+  group.
+- **Menu = 4:3**: this line in AmiGameBoy.config gives the 2.8 layout, a 4:3
+  area with dark sides. The sides are painted dark again when a requester
+  that was over them closes.
+
+**Other**
+- **Insert**: if the drawer the requester remembers has gone, it opens in
+  the drawer named by the icon's GAMES ToolType, else the program's own
+  drawer, instead of the list of volumes.
+
+**Upgrading from 2.8**: unpack over it. AmiGameBoy.config and the saves are
+kept. RTG AHI can be deleted: in RTG choose Sound > Sound Output > AHI and
+Save Prefs.
+
+**Requirements**: as 2.8. Sound through AHI needs AHI 4 or later with a
+driver and a 68040 or 68060.
+
+**Known issues**
+- AHI on the AGA screen: untested.
+- Menu = 4:3: a dark side shows grey where a requester is over it, until
+  the requester closes.
+
+**Tried on real hardware**: an A1200 with a PiStorm (Emu68, HDMI 1080p 60),
+with the test builds the release was made from:
+- RTG with Paula and with AHI through Emu68's HDMI audio (Super Mario Bros.
+  Deluxe); the choice kept by Save Prefs across a restart.
+- Pick AHI Mode... and the AHI Mode submenu with a long mode name; one of
+  AHI's own Paula modes (Tetris).
+- The AGA warning requester; Insert when the remembered drawer had gone.
+- The whole-width big menu with the labels at the left, and Super Mario
+  Land 2 started from it.
+
+The release programs are those test builds with the credits box centred in
+the whole-width menu (RTG, tested in WinUAE) and the 2.9 version text.
+
+Not tried on hardware: AHI heard on the AGA screen; Menu = 4:3.
+
+**Install**: unpack AmiGameBoy-2.9.lha and start AGA, AGA 030 or RTG in the
+AmiGameBoy drawer. ReadMe.txt and AmiGameBoy.guide have the keys, the pad,
+the settings and the saves. No games are included: use cartridge images you
+may legally have.
+
+**Credits**: Juan Antonio Gómez Gálvez (AmiGameBoy: menu and display), Ville
+Helin (Wzonka-Lad: the Game Boy engine) and z00p (community version, sound,
+Game Boy Color, Super Game Boy, big menu, AHI); Multivac (icons and graphics
+in Juan's original), Ventzislav Tzvetkov (later small fixes to Wzonka-Lad),
+Afrotechmods / FAmiga (CD32 pad read).
+
+**Problems**: please open an issue with the game, the program (AGA, AGA 030
+or RTG), the Sound Output, your machine and what you saw.
+
 ## 2.8
 
 AmiGameBoy 2.8, community version: a Game Boy and Game Boy Color emulator for AGA

@@ -73,7 +73,9 @@
 	FAIL	HY_AHI needs HY_MENU
 	ENDC
 	IFND	GBC_RTG
+	IFND	AGB_SOUNDMENU		; (the Sound menu: the AGA program carries AHI too)
 	FAIL	HY_AHI needs GBC_RTG
+	ENDC
 	ENDC
 	IFND	HY_LUPA
 	FAIL	HY_AHI needs HY_LUPA
@@ -132,16 +134,38 @@ AhiRunOpen:
 	sf	AhiPlay
 	sf	AhiGone
 	move.b	#AHI_N_OFF,AhiNote
+	IFD	AGB_SOUNDMENU		; the Sound menu's choice (sndmenu.s: the prefs, the word, a pick)
+	sf	sm_ran
+	sf	sm_slow
+	IFD	GBC_RTGMODE
+	move.b	gbc_mdtold,sm_mdtold
+	ENDC
+	tst.b	sm_out
+	beq.w	.x			; Paula
+	move.b	#AHI_N_CPU,AhiNote
+	tst.b	sm_cpuok
+	beq.w	.x			; below a 68040
+	ELSE
 	tst.b	AhiOff
 	bne.w	.x			; AHIMODE=OFF
+	ENDC
 	move.b	#AHI_N_NODEV,AhiNote
 	jsr	SaLib
 	AHITC	108		; l
 	tst.l	d0
 	beq.w	.x			; no ahi.device
+	IFD	AGB_SOUNDMENU		; the chosen mode, else the saved one, else the default
+	move.l	sm_mode,d1
+	moveq	#SM_AUTO,d0
+	tst.l	d1
+	beq.s	.k
+	moveq	#SM_ID,d0
+.k:	move.l	DirPrefs+SM_PREFMODE,d2
+	ELSE
 	move.l	AhiWordK,d0
 	move.l	AhiWordId,d1
 	moveq	#0,d2			; no prefs ID (yet)
+	ENDC
 	jsr	SmResolve
 	AHITC	114		; r
 	lea	AhiCfg,a0
@@ -162,6 +186,16 @@ AhiRunOpen:
 	move.b	#SA_E_RATE,AhiErr
 	bra.s	.no
 .rok:	move.l	d0,AhiRate
+	IFD	AGB_SOUNDMENU
+	bsr.w	AhiPaulaDrv		; a mode on AHI's Paula driver (paula.audio) needs the AUD
+	tst.l	d0			; interrupts the play holds off: no sound, only clicks (z00p,
+	beq.s	.drv			; 14 Dec 2026, A1200 AGA). Paula direct instead, as AmiMasterGear
+	jsr	SaClose
+	jsr	SaUnlib
+	move.b	#AHI_N_PDRV,AhiNote
+	bra.s	.x
+.drv:
+	ENDC
 	st	AhiOn
 	move.b	#AHI_N_AHI,AhiNote
 	bsr.w	AhiStkSet
@@ -182,10 +216,43 @@ AhiRunOpen:
 	movem.l	(sp)+,d0-d2/a0-a1/a6
 	rts
 
+	IFD	AGB_SOUNDMENU
+; ---- OS alive, after SaOpen: D0 = -1 when the mode got (SaModeGot) is on AHI's Paula driver
+; (AHIDB_Driver "paula", any case), else 0. Keeps the other registers.
+AhiPaulaDrv:
+	movem.l	d1/a0-a2/a6,-(sp)
+	clr.b	AhiDrv
+	move.l	SaAhi,a6
+	move.l	SaModeGot,d0
+	lea	AhiDrvTags,a1
+	sub.l	a2,a2
+	jsr	-108(a6)		; AHI_GetAudioAttrsA
+	lea	AhiDrv,a0
+	lea	AhiPaulaStr(pc),a1
+.c:	move.b	(a0)+,d1
+	or.b	#$20,d1			; lower case
+	cmp.b	(a1)+,d1
+	bne.s	.n
+	tst.b	(a1)
+	bne.s	.c
+	tst.b	(a0)			; "paula" and no more
+	bne.s	.n
+	moveq	#-1,d0
+	bra.s	.r
+.n:	moveq	#0,d0
+.r:	movem.l	(sp)+,d1/a0-a2/a6
+	rts
+AhiPaulaStr:	dc.b	"paula",0
+	even
+	ENDC
+
 ; ---- OS alive, HyMenuLeave after DescongelaAMIGA. Keeps every register.
 AhiRunClose:
 	AHITC	67		; C
 	movem.l	d0-d4/a0-a2/a6,-(sp)
+	IFD	AGB_SOUNDMENU		; the window title: what the sound played on (sndmenu.s)
+	jsr	sm_tell
+	ENDC
 	tst.b	AhiOn
 	beq.s	.x
 	sf	AhiOn
@@ -229,6 +296,9 @@ AhiStkBack:
 ; ---- Power On, before HySndInit (frozen): the voices for this run. Keeps every register.
 HyVpPick:
 	AHITC	80		; P
+	IFD	AGB_SOUNDMENU		; a game runs on this visit (sndmenu.s sm_tell)
+	st	sm_ran
+	ENDC
 	tst.b	AhiOn
 	bne.w	HyVpSel
 ;	fall through
@@ -286,6 +356,9 @@ HyVpCont:
 	bsr.w	HyVpToPaula		; virtual -> Paula: the voices copied
 .p:	move.w	#$800f,$dff096
 .vol:	jsr	HySndAllVol
+	IFD	AGB_SOUNDMENU		; a game runs on this visit (sndmenu.s sm_tell)
+	st	sm_ran
+	ENDC
 	movem.l	(sp)+,d0-d3/a0-a1/a6
 	rts
 
@@ -677,6 +750,12 @@ AhiFallBack:
 	sf	AhiPlay
 	st	AhiGone
 	move.b	#AHI_N_GONE,AhiNote
+	IFD	AGB_SOUNDMENU		; hooks on fewer than 1/4 of the frames: the mode is too slow
+	move.l	SaHooks,d0		; (sndmenu.s sm_tell)
+	lsl.l	#2,d0
+	cmp.l	SaFrames,d0
+	scs	sm_slow
+	ENDC
 	moveq	#0,d0
 	move.b	VpDma,d0
 	bsr.w	HyVpToPaula
@@ -1060,7 +1139,11 @@ AhiModeVal:
 	jsr	SmParse
 	move.l	d0,AhiWordK
 	move.l	d1,AhiWordId
-.x:	movem.l	(sp)+,d0-d1/a0
+.x:
+	IFD	AGB_SOUNDMENU		; a ToolType: the menu follows (sndmenu.s)
+	jsr	sm_word
+	ENDC
+	movem.l	(sp)+,d0-d1/a0
 	rts
 
 ; ---- CLI (menu.s Start, before LupaArgs): AHIMODE=value anywhere in the arguments (any
@@ -1352,6 +1435,12 @@ AhiTrN:	dc.l	0
 	ENDC
 
 	SECTION	ahidata,DATA
+	IFD	AGB_SOUNDMENU
+	cnop	0,4
+AhiDrvTags:	dc.l	$80008065,AhiDrv	; AHIDB_Driver
+		dc.l	$8000007a,32		; AHIDB_BufferLen
+		dc.l	0			; TAG_DONE
+	ENDC
 	cnop	0,4
 HyVpBase:	dc.l	$dff0a0		; the voices sound.s writes outside C_VOICE
 AhiWordK:	dc.l	SM_BAD		; SmParse's kind: no word
@@ -1420,6 +1509,10 @@ AHI_N_NODEV	=1		; no ahi.device: Paula
 AHI_N_FAIL	=2		; the mode didn't open (AhiErr = SA_E_*): Paula
 AHI_N_AHI	=3		; AHI
 AHI_N_GONE	=4		; AHI gave up in play: Paula from then on
+	IFD	AGB_SOUNDMENU
+AHI_N_CPU	=5		; AHI asked for below a 68040: Paula (sndmenu.s)
+AHI_N_PDRV	=6		; a mode on AHI's Paula driver: Paula direct (AhiPaulaDrv)
+	ENDC
 	IFNE	AutoExit
 AHI_SEGS	=8		; segments kept for GB:AmiGB.ahi
 	IFD	HY_AHICOST
@@ -1478,6 +1571,9 @@ AhiGone:	ds.b	1		; AHI gave up in play, Paula took over
 AhiOff:		ds.b	1		; AHIMODE=OFF
 AhiErr:		ds.b	1		; SaOpen's SA_E_*
 AhiNote:	ds.b	1		; AHI_N_*
+	IFD	AGB_SOUNDMENU
+AhiDrv:		ds.b	32		; AHIDB_Driver's name (AhiPaulaDrv)
+	ENDC
 AhiStk:		ds.b	1		; the task's stack bounds are widened
 	cnop	0,4
 	IFNE	AutoExit

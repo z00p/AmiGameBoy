@@ -5624,12 +5624,19 @@ MainMenuDN:
 	ENDC
     bmi     MainMenuGL
     movem.w (sp)+,d2-d3
+	IFD	GBC_WIDELABEL		; hybrid: the full width's labels at the left (hybrid/bigmenu.s)
+	jsr	bm_wlabel
+	ENDC
     move.l  MainMenuGList,MainMenuWG+4
     move.l  _GadToolsBase,a6
 	IFD	GBC_DISPMENU		; hybrid 2.7: "RTG mode: ..." laid out wider (hybrid/dispmenu.s)
 	jsr	dm_widen
 	ENDC
+	IFD	AGB_SOUNDMENU		; hybrid: with the Sound menu (hybrid/sndmenu.s)
+	jsr	sm_build
+	ELSE
     lea.l   MainMenuNewMenu0,a0
+	ENDC
     lea.l   MTags0,a1
     jsr     CreateMenusA(a6)
     move.l  d0,MainMenuMenus
@@ -5641,6 +5648,10 @@ MainMenuDN:
     jsr     LayoutMenusA(a6)
 	IFD	GBC_DISPMENU
 	jsr	dm_trim
+	ELSE
+	IFD	AGB_SOUNDMENU		; hybrid: the Sound menu's submenus placed (hybrid/sndmenu.s)
+	jsr	sm_layout
+	ENDC
 	ENDC
     move.l  Scr,MainMenuSC+4
     moveq   #0,d0

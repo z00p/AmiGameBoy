@@ -32,7 +32,8 @@
 ; file (ROM name .sav) at the pause; HY_MENUTEST=4: as 3, the file written even when the
 ; battery RAM did not change (Juan's SaveBatt skips that). HY_MENUTEST=5 (HY_PACEOPT): as 1,
 ; the Screen setting changed to HY_MENUT5 (0 50 Hz, 1 60 Hz, 2 Smooth) and Save Prefs at the
-; pause. HY_MENUPIC (with AutoExit,
+; pause. HY_MENUTEST=6 (AGB_SOUNDMENU): as 1, Sound Output turned over and Save Prefs at
+; the pause; HY_MENUTEST=7: as 1, Pick AHI Mode... at the pause. HY_MENUPIC (with AutoExit,
 ; GBC_RENDER): the last picture to GB:AmiGB.prof and the result to GB:AmiGB.result when
 ; AutoExit stops the engine.
 ; HY_LUPA: the launch words and return codes of the shared launch contract (lupa.s).
@@ -48,6 +49,11 @@ HY_PADCFG	=1			; the pad settings file (padcfg.s)
 	ENDC
 	IFND	NO_ASLPAT
 HY_ASLPAT	=1			; the Insert requester lists cartridges and drawers only
+	ENDC
+	IFD	AGB_SOUNDMENU
+	IFD	HY_ASLPAT
+HY_GAMESDIR	=1			; a saved drawer that is gone: the games folder (HyDrawerChk)
+	ENDC
 	ENDC
 	IFND	NO_CARTINFO
 HY_CARTINFO	=1			; the info panel's mapper/ROM/RAM from the header (cartinfo.s)
@@ -194,6 +200,13 @@ HyMenuAbout:
 ; command line or by a project icon is inserted and powered on
 HyAutoStart:
 	movem.l	d0-d7/a0-a6,-(sp)
+	IFD	AGB_SOUNDMENU		; AGA with AHI chosen: the title says where it is heard
+	IFD	HY_AHI			; (sndmenu.s)
+	IFND	GBC_RTG
+	jsr	sm_agatitle
+	ENDC
+	ENDC
+	ENDC
 	IFD	HY_ASLTEST		; test: the Insert requester at once (grabs)
 	jsr	Insert
 	ENDC
@@ -275,6 +288,12 @@ HyAutoStart:
 	jsr	hy_pgad			; ControlGadgetUp would (config line), the gadget set to it, then
 	jsr	hy_pacesync		; Save Prefs and Continue
 	jsr	SavePrefs
+	ENDC
+	IFEQ	HY_MENUTEST-6		; test (AGB_SOUNDMENU): Sound Output turned over at the pause as
+	jsr	sm_tseq			; the menu does, Save Prefs, then Continue (sndmenu.s)
+	ENDC
+	IFEQ	HY_MENUTEST-7		; test (AGB_SOUNDMENU): AHI Mode > Pick AHI Mode... at the pause,
+	jsr	sm_mpick		; then Continue (sndmenu.s)
 	ENDC
 	jsr	Continue
 	ENDC
@@ -827,6 +846,10 @@ tHyErrType:	dc.b	4,"Unknown cartridge type",0,"Not supported yet",0
 	IFD	GBC_RTG
 tHyErrRtg:	dc.b	4,"No RTG screen",0,"Needs a 16-bit Picasso96 mode",0
 	ENDC
+	IFD	HY_REL29		; the 2.9 release (with HY_REL20 to HY_REL28)
+HyAb0:		dc.b	"AmiGameBoy 2.9 community version",0
+HyAb1:		dc.b	"(16 December 2026)",0
+	ELSE
 	IFD	HY_REL28		; the 2.8 release (with HY_REL20 to HY_REL27)
 HyAb0:		dc.b	"AmiGameBoy 2.8 community version",0
 HyAb1:		dc.b	"(12 December 2026)",0
@@ -879,6 +902,7 @@ HyAb1:		dc.b	"(14 November 2026)",0
 	ENDC
 	ENDC
 	ENDC
+	ENDC
 HyAb2:		dc.b	"Menu and display:",0
 HyAb4:		dc.b	"Game Boy engine (Wzonka-Lad):",0
 	IFD	HY_CREDVH		; Wzonka-Lad is Ville Helin's (GitHub issue #7)
@@ -891,6 +915,13 @@ HyAb7:		dc.b	"Community version: z00p",0
 HyAb8:		dc.b	"GNU GPL v2, no warranty",0
 	IFD	HY_BNAME		; a test build's name in the titles: BUILDNAME= sh build.sh rel
 	include	"bname.i"		; (build/bname.i: HyWTitle, HySTitle "AmiGameBoy <name>")
+	ELSE
+	IFD	HY_REL29
+HyWTitle:	dc.b	"AmiGameBoy 2.9",0
+HySTitle:	dc.b	"AmiGameBoy 2.9"
+	IFND	HY_CREDZ		; (the three authors need the room)
+		dc.b	" community version"
+	ENDC
 	ELSE
 	IFD	HY_REL28
 HyWTitle:	dc.b	"AmiGameBoy 2.8",0
@@ -972,6 +1003,7 @@ HySTitle:	dc.b	"AmiGameBoy 1.0 community version"
 	ENDC
 	ENDC
 	ENDC
+	ENDC
 	IFD	HY_CREDZ		; Juan, Ville Helin and z00p credited alike
 		dc.b	" ",$a9," 1997-2026 "
 	ELSE
@@ -991,13 +1023,83 @@ HySTitle:	dc.b	"AmiGameBoy 1.0 community version"
 	SECTION	hyasldata,DATA
 HyInsTags:
 	IFD	HY_ASLWIDE		; (15 Nov: the size column was cut off) nearly the screen's width
-	dc.l	$80080003,20		; ASLFR_InitialLeftEdge (Juan: 165)
+	dc.l	$80080003,20		; ASLFR_InitialLeftEdge (Juan: 165) (bigmenu.s scales 4(a0), 12(a0))
 	dc.l	$80080005,600		; ASLFR_InitialWidth (Juan: ASL's default)
+	ENDC
+	IFD	HY_GAMESDIR		; after the two above: bigmenu.s finds them by their place
+HyInsDrw:	dc.l	1,0			; ASLFR_InitialDrawer when the drawer is gone (HyDrawerChk)
 	ENDC
 		dc.l	$8008000a,HyInsPat	; ASLFR_InitialPattern
 		dc.l	$8008002e,1		; ASLFR_DoPatterns
 		dc.l	2,InsLoadTags		; TAG_MORE
 HyInsPat:	dc.b	"#?.(gb|gbc|cgb)",0
+	ENDC
+	IFD	HY_GAMESDIR
+HyGamesNom:	dc.b	"GAMES",0		; the ToolType
+	even
+	SECTION	hygamescode,CODE
+; ---- Insert, before RequestFile (OS alive): A0 = the file requester. Its drawer (the one saved in
+; S:AmiGameBoy.prefs, or the last one used) is gone, e.g. a test folder deleted since: the
+; requester opens in the GAMES ToolType's folder, else the program's own, not in the volume list
+; (z00p, 14 Dec 2026). The test is silent (no "insert volume" requester). A drawer that is there:
+; as before. Keeps every register.
+HyDrawerChk:
+	movem.l	d0-d3/a0-a2/a6,-(sp)
+	move.l	a0,a2
+	tst.l	8(a2)			; fr_Drawer
+	beq.s	.as			; none: the current directory
+	move.l	4.w,a6
+	sub.l	a1,a1
+	jsr	-294(a6)		; FindTask(0)
+	move.l	d0,a1
+	move.l	$b8(a1),-(sp)		; pr_WindowPtr
+	move.l	a1,-(sp)
+	moveq	#-1,d0
+	move.l	d0,$b8(a1)		; no DOS requesters
+	move.l	HyDosBase,a6
+	move.l	8(a2),d1
+	moveq	#-2,d2			; ACCESS_READ
+	jsr	-84(a6)			; Lock
+	move.l	(sp)+,a1
+	move.l	(sp)+,$b8(a1)
+	tst.l	d0
+	beq.s	.gone
+	move.l	d0,d1
+	jsr	-90(a6)			; UnLock
+	bra.s	.as
+.gone:	lea	HyGamesDir,a1
+	tst.b	(a1)
+	bne.s	.d
+	jsr	-600(a6)		; GetProgramDir
+	move.l	d0,d1
+	beq.s	.as
+	move.l	#HyProgPath,d2
+	move.l	#HY_GAMESMAX,d3
+	jsr	NameFromLock(a6)
+	lea	HyProgPath,a1
+	tst.l	d0
+	beq.s	.as
+.d:	move.l	a1,HyInsDrw+4
+	move.l	#$80080009,HyInsDrw	; ASLFR_InitialDrawer
+	bra.s	.x
+.as:	moveq	#1,d0			; TAG_IGNORE: as before
+	move.l	d0,HyInsDrw
+.x:	movem.l	(sp)+,d0-d3/a0-a2/a6
+	rts
+; ---- LupaWB: the GAMES ToolType's value (a0) -> HyGamesDir. Keeps every register.
+HyGamesSet:
+	movem.l	d0/a0-a1,-(sp)
+	lea	HyGamesDir,a1
+	move.w	#HY_GAMESMAX-2,d0
+.c:	move.b	(a0)+,(a1)+
+	dbeq	d0,.c
+	clr.b	(a1)
+	movem.l	(sp)+,d0/a0-a1
+	rts
+HY_GAMESMAX	=256
+	SECTION	hygamesbss,BSS
+HyGamesDir:	ds.b	HY_GAMESMAX		; the GAMES ToolType, "" = none
+HyProgPath:	ds.b	HY_GAMESMAX		; the program's folder (HyDrawerChk)
 	ENDC
 
 ; ---- 1.0: the main window's title and screen title (Juan's tags, re-pointed), then the

@@ -1713,6 +1713,13 @@ EmbedCartEnd:
 	include	"../ahi/sndmode.s"
 	include	"../ahi/sndthaw.s"
 	ENDC
+	IFD	AGB_SOUNDMENU		; the Sound menu (sndmenu.s, own hunks)
+	include	"sndmenu.s"
+	IFND	HY_AHI			; (AGA 030: no AHI; the module for the mode's name only)
+	include	"../ahi/sndahi.s"
+	include	"../ahi/sndmode.s"
+	ENDC
+	ENDC
 	IFD	GBC_NAMEFIX		; 2.7 Polish: the Name field as the header has it (own hunk, last)
 	include	"namefix.s"
 	ENDC

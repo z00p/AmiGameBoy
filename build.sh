@@ -5,6 +5,8 @@
 #   sh build.sh hymenu [out]    hybrid engine behind Juan's menu -> build/AmiGameBoy_hy
 #   sh build.sh rel [dir]       the release: dir/AGA, dir/AGA 030, dir/RTG (default build/rel)
 #   sh build.sh relahi [dir]    the RTG program with its sound through AHI: dir/RTG AHI (HY_AHI, src/hybrid/ahi.s)
+#   sh build.sh snd [dir]       the Sound menu (AGB_SOUNDMENU, src/hybrid/sndmenu.s): dir/AGA, dir/AGA 030, dir/RTG;
+#                               AGA and RTG carry AHI (a menu choice, Paula by default), AGA 030 has it greyed
 # Extra assembler switches: VASMDEFS="-DAutoExit=600" sh build.sh embed roms/x.gb
 cd "$(dirname "$0")" && mkdir -p build run
 defs="$VASMDEFS"; out=build/AmiGameBoy
@@ -43,7 +45,7 @@ if [ "$1" = hybrid ]; then  # stage 1 hybrid, cartridge inside: sh build.sh hybr
   echo "vasm exit $rc ($out); $(grep -c '^warning' build/hybrid.log) warnings"
   exit $rc
 fi
-if [ "$1" = rel ] || [ "$1" = relahi ]; then  # the 2.0 release programs: sh build.sh rel [dir] -> dir/AGA, dir/AGA 030, dir/RTG
+if [ "$1" = rel ] || [ "$1" = relahi ] || [ "$1" = snd ]; then  # the 2.0 release programs: sh build.sh rel [dir] -> dir/AGA, dir/AGA 030, dir/RTG
   d=${2:-build/rel}; mkdir -p "$d"
   r251=${FIX-"-DHY_REL251"}   # 2.5.1 version text (FIX= : the 2.5 release)
   mfix=${FIX-"-DHY_FIX251B"}   # after 2.5, all three programs: Insert with a file name of 65+ characters (FIX= : none)
@@ -90,9 +92,30 @@ if [ "$1" = rel ] || [ "$1" = relahi ]; then  # the 2.0 release programs: sh bui
   # whole bytes before one multiply (the same output, faster). AHI2= : stage 1
   ahi2=${AHI2-"-DHY_AHISTEREO -DHY_AHIHPF -DHY_AHINOISE -DHY_AHIFAST"}
   ahi=""; [ "$1" = relahi ] && ahi="-DHY_AHI $ahi2"
-  if [ -z "$ahi" ]; then
-  VASMDEFS="$com $r8 $srd $wz $sgbaga -DHY_GBC -DGBC_RENDER -DGBC_AGA -DHY_WAVERST -DGBC_STATWR -DGBC_APEN0=0 -DHY_DIWFRAC=2 -DGBC_CCOPT -DGBC_CCDEF -DGBC_CCMENU" sh build.sh hymenu "$d/AGA" || exit 1
-  VASMDEFS="$com $wz030 -DHY_DIWFRAC=2" sh build.sh hymenu "$d/AGA 030" || exit 1
+  # snd (13 Dec 2026, sound-menu-spec.md): a Sound menu in all three programs (AGB_SOUNDMENU:
+  # Sound Output Paula/AHI, AHI Mode, Sound Emulation moved out of Options; src/hybrid/sndmenu.s).
+  # AGA and RTG carry AHI (relahi's switches) as a menu choice, Paula by default; AGA 030 has no
+  # AHI code (AHI greyed). No separate RTG AHI program. Without snd every program is as before.
+  # 14 Dec: RTG snd also GBC_BORDFILL (rtgmenu.s RmnBFInstall: the 4:3 side borders come back dark
+  # after a window was over them, not pen 0 grey).
+  # 15 Dec (z00p: "widen the screen in the menu and use the full real estate"): RTG snd also
+  # GBC_WIDEMENU, the big menu across the whole width of a widescreen mode (no side borders; Y, the
+  # pictures and the font as the 4:3 area's); "Menu = 4:3" in AmiGameBoy.config gives the 4:3 area.
+  # WIDE= leaves it out (the 14 Dec programme)
+  # 15 Dec (z00p: "left align the labels but keep the selection text centered"): GBC_WIDELABEL, at
+  # the full width the labels left of the gadgets start at one x per column. WLABEL= leaves it out
+  # 16 Dec (z00p: centre the top right information text): GBC_WIDECRED, at the full width each
+  # credit line keeps its 4:3 middle. WCRED= leaves it out
+  wcred=${WCRED-"-DGBC_WIDECRED"}
+  wlabel=${WLABEL-"-DGBC_WIDELABEL $wcred"}
+  wide=${WIDE-"-DGBC_WIDEMENU $wlabel"}
+  # 2.9 (16 Dec 2026): the release is the snd programs with the 2.9 version text (HY_REL29: titles
+  # and About). R29= leaves it out: the programs as tested (the Sound Menu 13 Dec builds)
+  snd=""; rtgn="RTG${ahi:+ AHI}"
+  if [ "$1" = snd ]; then snd="-DAGB_SOUNDMENU"; ahi="-DHY_AHI $ahi2"; com="$com ${R29--DHY_REL29}"; fi
+  if [ "$1" != relahi ]; then
+  VASMDEFS="$com $r8 $srd $wz $sgbaga -DHY_GBC -DGBC_RENDER -DGBC_AGA -DHY_WAVERST -DGBC_STATWR -DGBC_APEN0=0 -DHY_DIWFRAC=2 -DGBC_CCOPT -DGBC_CCDEF -DGBC_CCMENU $snd ${snd:+$ahi}" sh build.sh hymenu "$d/AGA" || exit 1
+  VASMDEFS="$com $wz030 -DHY_DIWFRAC=2 $snd" sh build.sh hymenu "$d/AGA 030" || exit 1
   fi
   # 2.5: the RTG big menu (1920x1080, else 1280x720, else the classic menu); BIGSIZE=720: a 720 test
   big="-DGBC_BIGMENU -DGBC_BIG43 -DGBC_BIGFONT=1 -DGBC_BIGSIZE=${BIGSIZE-1080} -DGBC_BIGLAYOUT -DGBC_BIGHIRES"
@@ -120,7 +143,7 @@ if [ "$1" = rel ] || [ "$1" = relahi ]; then  # the 2.0 release programs: sh bui
   # sound driver's worker). DP28= leaves them out; V28= or WZ= too
   dp=${DP28-"-DHY_DISPPACE=60 -DHY_DPAUTO -DHY_DPFORBID"}
   if [ "${V28-x}" = "" ] || [ "${WZ-x}" = "" ]; then dp=""; fi
-  VASMDEFS="$com $r8 $srd -DHY_GBC -DGBC_RENDER -DGBC_RTG -DGBC_RTGMENU -DGBC_RPTR -DGBC_BLEND -DGBC_RBEZ -DGBC_RSCAN     -DGBC_RBEZON -DHY_WAVERST -DGBC_STATWR -DGBC_RMENU -DGBC_CCOPT -DGBC_CCDEF -DGBC_CCMENU -DSGB -DSGB_P2 $big $joy $fix $wz $scan $v27 $dp $ahi" sh build.sh hymenu "$d/RTG${ahi:+ AHI}" || exit 1
+  VASMDEFS="$com $r8 $srd -DHY_GBC -DGBC_RENDER -DGBC_RTG -DGBC_RTGMENU -DGBC_RPTR -DGBC_BLEND -DGBC_RBEZ -DGBC_RSCAN     -DGBC_RBEZON -DHY_WAVERST -DGBC_STATWR -DGBC_RMENU -DGBC_CCOPT -DGBC_CCDEF -DGBC_CCMENU -DSGB -DSGB_P2 $big $joy $fix $wz $scan $v27 $dp $ahi $snd ${snd:+-DGBC_BORDFILL} ${snd:+$wide}" sh build.sh hymenu "$d/$rtgn" || exit 1
   exit 0
 fi
 if [ "$1" = hymenu ]; then  # hybrid with Juan's menu, no cartridge inside: sh build.sh hymenu [out]

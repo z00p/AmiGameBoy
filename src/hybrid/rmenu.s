@@ -106,6 +106,10 @@ gbc_rmitem:
 	or.w	#$f800|RM_OPTIONS,d0	; no sub-item
 	IFD	GBC_DISPMENU		; 2.7: the item where it is now (dispmenu.s)
 	jsr	dm_code
+	ELSE
+	IFD	AGB_SOUNDMENU		; AGA: the Options items after Sound Emulation (sndmenu.s)
+	jsr	sm_code
+	ENDC
 	ENDC
 	move.l	MainMenuMenus,a0
 	jsr	-$90(a6)		; ItemAddress
