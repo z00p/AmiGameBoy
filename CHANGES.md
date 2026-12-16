@@ -90,6 +90,8 @@ Afrotechmods / FAmiga (CD32 pad read).
 **Problems**: please open an issue with the game, the program (AGA, AGA 030
 or RTG), the Sound Output, your machine and what you saw.
 
+SHA-256 of AmiGameBoy-2.9.lha: b82c5a53848a986576a52b29f92c22e64c2b5bebf4d681de346ca3feb2776a47
+
 ## 2.8
 
 AmiGameBoy 2.8, community version: a Game Boy and Game Boy Color emulator for AGA
