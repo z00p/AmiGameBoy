@@ -55,6 +55,42 @@ SYNCEV	MACRO				; test (pacing.s): \1 = type, \2 = info (a word, not d0/a0)
 	move.l	(sp)+,d0
 	ENDM
 	ENDC
+
+; ---- Paula's voice registers (sound.s, ahi.s, menu.s, HyVBL): HY_A1T (test builds) keeps a
+; copy of each voice's AUDxLC/LEN/PER/VOL in A1tPSh and of the audio DMA bits in A1tPDma
+; (a1t.s), for its per-frame sound log; otherwise each macro is just the write
+PAULAW	MACRO		; \1 = the voice's base (An, from C_VOICE or HyVpBase), \2 = the write
+	\2
+	IFD	HY_A1T
+	pea	(\1)		; (pea, suba, adda, movea: the flags stay the write's)
+	IFD	HY_AHI
+	suba.l	HyVpBase,\1
+	ELSE
+	suba.l	#$dff0a0,\1
+	ENDC
+	adda.l	#A1tPSh,\1
+	\2
+	movea.l	(sp)+,\1
+	ENDC
+	ENDM
+PAULAA	MACRO		; \1 = size, \2 = source, \3 = Paula's address ($DFF0A0-$DFF0DF)
+	move.\1	\2,\3
+	IFD	HY_A1T
+	move.\1	\2,A1tPSh+\3-$dff0a0
+	ENDC
+	ENDM
+PAULAD	MACRO		; \1 = the DMACON value (audio bits 0-3, set/clear bit 15)
+	move.w	#\1,$dff096
+	IFD	HY_A1T
+	move.w	ccr,-(sp)
+	IFNE	(\1)&$8000
+	or.w	#(\1)&15,A1tPDma
+	ELSE
+	and.w	#~((\1)&15),A1tPDma
+	ENDC
+	move.w	(sp)+,ccr
+	ENDC
+	ENDM
 	IFND	HY_MAXSKIP
 HY_MAXSKIP	=3		; pictures skipped in a row at most
 	ENDC
@@ -467,7 +503,7 @@ HyVBL:	btst	#5,$dff01f
 	beq.s	.x
 	subq.b	#1,HySndPend
 	bne.s	.x
-	move.w	#$8008,$dff096
+	PAULAD	$8008
 	ENDC
 .x:	move.w	#$0070,$dff09c
 	move.w	#$0070,$dff09c
@@ -493,6 +529,11 @@ GbcLineOff:
 	cmp.l	#AutoExit,d0
 	movem.l	(sp)+,d0		; (movem: the flags stay)
 	bcc.s	.x
+	ENDC
+	IFD	HY_A1T			; test: snapshot frames and the case's last frame (a1t.s)
+	jsr	A1tDraw
+	tst.b	A1tDrawF
+	bne.s	.x
 	ENDC
 	st	gbc_lineoff
 .x:	rts
@@ -530,6 +571,10 @@ hybrid_frame:
 	IFD	HY_PCLOG		; test: the CPU at each frame end, GB:AmiGB.pcl at AutoExit
 	jsr	HyPcLog
 	ENDC
+	IFD	HY_A1T			; test: a snapshot at the case's frames (a1t.s)
+	jsr	A1tSnap
+	jsr	A1tSndLog
+	ENDC
 	IFD	HY_FRAMELOG
 	bsr.w	HyFLogAdd
 	ENDC
@@ -538,7 +583,7 @@ hybrid_frame:
 	ENDC
 	IFND	NO_SOUND
 	tst.l	HyFrames		; first frame: NR52 channel bits from our channels
-	bpl.s	.snd1			; (the post-boot values say channel 1 is on)
+	bpl.s	.snd1			; (the post-boot values say channel 1 is on; HY_BOOTCH1: it is)
 	bsr.w	HySndStatus
 .snd1:
 	ENDC
@@ -764,7 +809,11 @@ hybrid_frame:
 	move.l	a0,-(sp)
 	st	HyPressDir		; nothing pressed (low active)
 	move.l	HyFrames,d0
+	IFD	HY_A1T			; test: the case file's presses (a1t.s)
+	lea	A1tFile+80,a0
+	ELSE
 	lea	HyPressTab,a0
+	ENDC
 .ptab:	move.w	(a0)+,d2		; first frame, 0 = end of the table
 	beq.s	.ptx
 	cmp.w	d2,d0
@@ -909,6 +958,13 @@ HY_HOLDW	SET	1
 	IFNE	AutoExit
 	cmp.l	#AutoExit,HyFrames
 	bcc.s	HyExit
+	ENDC
+	IFD	HY_A1T			; test: the case's exit frame (a1t.s)
+	move.l	A1tExit,d0
+	beq.s	.noa1t
+	cmp.l	HyFrames,d0
+	bls.w	HyExit
+.noa1t:
 	ENDC
 	IFD	HY_AHICYC		; test: to the menu at frames HY_AHICYC and 2 x HY_AHICYC, as Esc
 	cmp.l	#HY_AHICYC,HyFrames
@@ -1457,6 +1513,9 @@ HyPatchWrites:
 	IFD	HY_BEZHOOK
 	include	"bezel.s"
 	ENDC
+	IFD	HY_OBJXPRI		; DMG sprite priority in Juan's renderer (objpri.s)
+	include	"objpri.s"
+	ENDC
 	include	"wz112.i"		; the Wzonka-Lad 1.12 switches (sound.s has some)
 	IFND	NO_SOUND
 	include	"sound.s"
@@ -1722,4 +1781,7 @@ EmbedCartEnd:
 	ENDC
 	IFD	GBC_NAMEFIX		; 2.7 Polish: the Name field as the header has it (own hunk, last)
 	include	"namefix.s"
+	ENDC
+	IFD	HY_A1T			; test: automated test runs (a1t.s, own hunks)
+	include	"a1t.s"
 	ENDC

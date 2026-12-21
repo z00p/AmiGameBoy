@@ -1,5 +1,68 @@
 # Changes
 
+## 3.0
+
+AmiGameBoy 3.0, community version: a Game Boy and Game Boy Color emulator for AGA
+Amigas, on the AGA screen or a graphics board. By Juan Antonio Gómez Gálvez
+(AmiGameBoy: menu and display), Ville Helin (Wzonka-Lad: the Game Boy engine)
+and z00p (community version: sound, Game Boy Color, Super Game Boy). Also on
+Aminet: misc/emu/AmiGameBoyCE.lha.
+
+**Sprites (AGA and AGA 030, mono games)**
+- **Overlapping sprites**: where two sprites overlap, the one further left is
+  drawn on top, as on a Game Boy. Before, their colours mixed.
+- **Sprites turned off**: no longer drawn and wiped behind the scenes. On a
+  68030/50 Escape 2042 shows about 14 % more frames (measured in WinUAE).
+
+**Cartridges**
+- **8 MB on AGA 030**: it took cartridges of up to 2 MB; now, like AGA and
+  RTG, up to 8 MB. Mono homebrew comes that big now (Alentejo - Tinto's Law,
+  4 MB). A 4 MB cartridge needs about 16.5 MB of free memory.
+
+**Sound**
+- **Channel 1 at start-up**: it starts as the Game Boy's start-up leaves it,
+  switched on at volume 0, instead of off. You won't hear a difference; a
+  game that reads the sound status now sees what it would on a Game Boy.
+  Super Game Boy cartridges start with it off, as on a Super Game Boy.
+
+**Upgrading from 2.9**: unpack over it. AmiGameBoy.config and the saves are
+kept.
+
+**Requirements**: as 2.9.
+
+**Known issues**
+- AHI on the AGA screen: untested (as 2.9).
+- Menu = 4:3: a dark side shows grey where a requester is over it, until the
+  requester closes (as 2.9).
+- Rhythm Land's title screen: a thin line at the left edge on a real A1200
+  (AGA). 2.9 shows it too; WinUAE doesn't.
+- Super Game Boy music: a few games play their music only on the Super Game
+  Boy's own sound (Animaniacs), which isn't emulated. Untick Super Game Boy
+  to hear their Game Boy music.
+
+**Tried on real hardware**: an A1200 with a PiStorm (Emu68, HDMI 1080p 60),
+with the test build the release was made from:
+- AGA 030: Alentejo - Tinto's Law (4 MB) to the game; the sprite test
+  cartridges.
+- AGA: Animaniacs with its Super Game Boy border and colours.
+- Rhythm Land, sound throughout.
+
+The release programs are that test build with the 3.0 version text.
+
+**Install**: unpack AmiGameBoy-3.0.lha and start AGA, AGA 030 or RTG in the
+AmiGameBoy drawer. ReadMe.txt and AmiGameBoy.guide have the keys, the pad,
+the settings and the saves. No games are included: use cartridge images you
+may legally have.
+
+**Credits**: Juan Antonio Gómez Gálvez (AmiGameBoy: menu and display), Ville
+Helin (Wzonka-Lad: the Game Boy engine) and z00p (community version, sound,
+Game Boy Color, Super Game Boy, big menu, AHI); Multivac (icons and graphics
+in Juan's original), Ventzislav Tzvetkov (later small fixes to Wzonka-Lad),
+Afrotechmods / FAmiga (CD32 pad read).
+
+**Problems**: please open an issue with the game, the program (AGA, AGA 030
+or RTG), the Sound Output, your machine and what you saw.
+
 ## 2.9
 
 AmiGameBoy 2.9, community version: a Game Boy and Game Boy Color emulator for AGA

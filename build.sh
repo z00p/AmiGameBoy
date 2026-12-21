@@ -69,7 +69,7 @@ if [ "$1" = rel ] || [ "$1" = relahi ] || [ "$1" = snd ]; then  # the 2.0 releas
   sgbaga="-DSGB_AGA -DSGB_P2 -DHY_FIX251"; [ "${SGBAGA-1}" = "" ] && sgbaga=""
   if [ "${WZ-x}" = "" ]; then p26=""; sgbaga=""; fi
   com="$com $p26"
-  # 2.7 (30 Nov 2026), AGA and RTG (the AGA 030 program is mono and keeps 2 MB):
+  # 2.7 (30 Nov 2026), AGA and RTG (the AGA 030 program since 21 Dec 2026, R8030 below):
   # HY_ROM8M: carts over 2 MB, up to the 8 MB an MBC5 can address (docs/rom8m-log.md);
   # GBC_STATRD: STAT reads see the mode at their dot in the line (src/engine/gbc.s gbc_statrd,
   # docs/rom8m-log.md: Shantae). ROM8M= / STATRD= leave one out; V27= or WZ= leave both out
@@ -109,13 +109,23 @@ if [ "$1" = rel ] || [ "$1" = relahi ] || [ "$1" = snd ]; then  # the 2.0 releas
   wcred=${WCRED-"-DGBC_WIDECRED"}
   wlabel=${WLABEL-"-DGBC_WIDELABEL $wcred"}
   wide=${WIDE-"-DGBC_WIDEMENU $wlabel"}
+  # 3.0 (21 Dec 2026): HY_REL30 on top (titles and About "3.0"); R30= leaves it out (the 2.9 text).
   # 2.9 (16 Dec 2026): the release is the snd programs with the 2.9 version text (HY_REL29: titles
   # and About). R29= leaves it out: the programs as tested (the Sound Menu 13 Dec builds)
   snd=""; rtgn="RTG${ahi:+ AHI}"
-  if [ "$1" = snd ]; then snd="-DAGB_SOUNDMENU"; ahi="-DHY_AHI $ahi2"; com="$com ${R29--DHY_REL29}"; fi
+  if [ "$1" = snd ]; then snd="-DAGB_SOUNDMENU"; ahi="-DHY_AHI $ahi2"; com="$com ${R29--DHY_REL29} ${R30--DHY_REL30}"; fi
+  # after 2.9 (20 Dec 2026): DMG sprite priority in Juan's renderer, AGA and AGA 030 (HY_OBJXPRI,
+  # src/hybrid/objpri.s, docs/objpri-log.md); OBJX= leaves it out (the 2.9 programs)
+  objx=${OBJX-"-DHY_OBJXPRI"}
+  # 21 Dec 2026: carts over 2 MB in the AGA 030 program too (HY_ROM8M, as AGA and RTG since 2.7):
+  # mono homebrew has 4 MB carts now (Alentejo - Tinto's Law, MBC5). R8030= leaves it out
+  r8030=${R8030-"$r8"}
+  # 21 Dec 2026: channel 1 starts as the boot ROM leaves it, on at volume 0 (HY_BOOTCH1, sound.s
+  # HySndInit; NR52 $F1, the SGB $F0), all three programs. BOOTCH1= leaves it out
+  com="$com ${BOOTCH1--DHY_BOOTCH1}"
   if [ "$1" != relahi ]; then
-  VASMDEFS="$com $r8 $srd $wz $sgbaga -DHY_GBC -DGBC_RENDER -DGBC_AGA -DHY_WAVERST -DGBC_STATWR -DGBC_APEN0=0 -DHY_DIWFRAC=2 -DGBC_CCOPT -DGBC_CCDEF -DGBC_CCMENU $snd ${snd:+$ahi}" sh build.sh hymenu "$d/AGA" || exit 1
-  VASMDEFS="$com $wz030 -DHY_DIWFRAC=2 $snd" sh build.sh hymenu "$d/AGA 030" || exit 1
+  VASMDEFS="$com $objx $r8 $srd $wz $sgbaga -DHY_GBC -DGBC_RENDER -DGBC_AGA -DHY_WAVERST -DGBC_STATWR -DGBC_APEN0=0 -DHY_DIWFRAC=2 -DGBC_CCOPT -DGBC_CCDEF -DGBC_CCMENU $snd ${snd:+$ahi}" sh build.sh hymenu "$d/AGA" || exit 1
+  VASMDEFS="$com $objx $r8030 $wz030 -DHY_DIWFRAC=2 $snd" sh build.sh hymenu "$d/AGA 030" || exit 1
   fi
   # 2.5: the RTG big menu (1920x1080, else 1280x720, else the classic menu); BIGSIZE=720: a 720 test
   big="-DGBC_BIGMENU -DGBC_BIG43 -DGBC_BIGFONT=1 -DGBC_BIGSIZE=${BIGSIZE-1080} -DGBC_BIGLAYOUT -DGBC_BIGHIRES"

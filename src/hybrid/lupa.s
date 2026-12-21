@@ -415,6 +415,9 @@ LupaLeave:
 	jsr	ActuPrefs
 	tst.b	DirPrefs+$0C		; save the battery file without asking
 	bne.s	.save
+	IFD	HY_A1T			; test runs: no requester, the battery file always written (a1t.s)
+	bra.s	.save
+	ENDC
 	jsr	AskSaveBatt
 	tst.l	d0
 	bmi.s	.no			; Cancel: the menu stays

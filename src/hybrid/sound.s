@@ -155,16 +155,16 @@ HySndInit:
 	lea	HyDuty,a1
 	bsr.w	.voice
 	lea	HyWave32,a1
-	move.l	a1,(a0)
-	move.w	#16,4(a0)
-	move.w	#400,6(a0)
-	clr.w	8(a0)
+	PAULAW	a0,<move.l	a1,(a0)>
+	PAULAW	a0,<move.w	#16,4(a0)>
+	PAULAW	a0,<move.w	#400,6(a0)>
+	PAULAW	a0,<clr.w	8(a0)>
 	lea	16(a0),a0
 	lea	HyNoise15,a1
-	move.l	a1,(a0)
-	move.w	#HY_N15LEN/2,4(a0)
-	move.w	#400,6(a0)
-	clr.w	8(a0)
+	PAULAW	a0,<move.l	a1,(a0)>
+	PAULAW	a0,<move.w	#HY_N15LEN/2,4(a0)>
+	PAULAW	a0,<move.w	#400,6(a0)>
+	PAULAW	a0,<clr.w	8(a0)>
 	clr.b	HyNoiseW
 	clr.b	HySndPend
 	move.w	#400,HyNoiseP
@@ -174,19 +174,43 @@ HySndInit:
 	clr.w	HySqTier
 	ENDC
 	move.w	#8192,HySndSeq
+	IFD	HY_BOOTCH1		; channel 1 as the boot ROM leaves it (NR52 = $F1): the chime's
+	IFD	SGB_PKT			; second note, $7C1, still on, its envelope run down to 0 (NR12
+	tst.b	sgb_on			; $F3), 50 % duty (NR11 $BF), no length, no sweep (NR10 $80).
+	bne.w	.nob1			; The Super Game Boy's boot leaves it off (NR52 = $F0)
+	ENDC
+	lea	HyCh1,a0
+	st	C_ON(a0)
+	move.b	#3,C_ENVP(a0)
+	IFND	NO_ZOMBIE
+	move.b	#$80,C_ENVUP(a0)	; going down, stopped at 0
+	ENDC
+	move.w	#64,C_LEN(a0)
+	move.w	#$7c1,C_FREQ(a0)
+	move.w	#$7c1,HySwShadow
+	st	C_DAC(a0)
+	bsr.w	HySndPerSq		; the voice's period (volume 0: silent)
+	IFND	HY_SQ8
+	moveq	#0,d1
+	move.b	HySqTier,d1		; the loop at the tier HySndPerSq chose, duty 2
+	moveq	#2,d2
+	bsr.w	HySqSmp
+	ENDC
+.nob1:
+	ENDC
 	IFD	HY_AHI
 	move.w	#$800f,d0		; audio DMA on (ahi.s: Paula's or the virtual voices')
 	jsr	HyAudDma
 	ELSE
-	move.w	#$800f,$dff096		; audio DMA on
+	PAULAD	$800f		; audio DMA on
 	ENDC
 	movem.l	(sp)+,d0-d3/a0-a1
 	rts
 .side:	dc.b	0,1,1,0
-.voice:	move.l	a1,(a0)
-	move.w	#4,4(a0)
-	move.w	#400,6(a0)
-	clr.w	8(a0)
+.voice:	PAULAW	a0,<move.l	a1,(a0)>
+	PAULAW	a0,<move.w	#4,4(a0)>
+	PAULAW	a0,<move.w	#400,6(a0)>
+	PAULAW	a0,<clr.w	8(a0)>
 	lea	16(a0),a0
 	rts
 ; d1 = LFSR, d3 = samples - 1, a0 = out
@@ -225,21 +249,21 @@ HySndStop:
 	move.l	a0,-(sp)
 	move.l	HyVpBase,a0
 	moveq	#0,d0
-	move.w	d0,8(a0)
-	move.w	d0,24(a0)
-	move.w	d0,40(a0)
-	move.w	d0,56(a0)
+	PAULAW	a0,<move.w	d0,8(a0)>
+	PAULAW	a0,<move.w	d0,24(a0)>
+	PAULAW	a0,<move.w	d0,40(a0)>
+	PAULAW	a0,<move.w	d0,56(a0)>
 	move.w	#$000f,d0
 	jsr	HyAudDma
 	move.l	(sp)+,a0
 	rts
 	ENDC
 	moveq	#0,d0
-	move.w	d0,$dff0a8
-	move.w	d0,$dff0b8
-	move.w	d0,$dff0c8
-	move.w	d0,$dff0d8
-	move.w	#$000f,$dff096
+	PAULAA	w,d0,$dff0a8
+	PAULAA	w,d0,$dff0b8
+	PAULAA	w,d0,$dff0c8
+	PAULAA	w,d0,$dff0d8
+	PAULAD	$000f
 	rts
 
 ; ---- AUDxVOL for channel a0 (d0-d2/a1 used)
@@ -292,7 +316,7 @@ HySndVol:
 	lsr.w	#8,d0
 	ENDC
 .w:	move.l	C_VOICE(a0),a1
-	move.w	d0,8(a1)
+	PAULAW	a1,<move.w	d0,8(a1)>
 	IFD	HY_VOLPEEK		; (test, ahi.s) the highest AUDxVOL each voice was given
 	moveq	#0,d1
 	move.b	C_BIT(a0),d1
@@ -379,7 +403,7 @@ HySndPerSq:
 	move.l	C_VOICE(a0),a1
 	cmp.w	#124,d0
 	bcs.w	HySndHigh
-	move.w	d0,6(a1)
+	PAULAW	a1,<move.w	d0,6(a1)>
 	ELSE
 ; above 3.5 kHz the 8-sample period would be under Paula's 124: 4 samples a cycle, then 2
 HySndPerSq:
@@ -419,7 +443,7 @@ HySndPerSq:
 	bra.w	HySndHigh
 	ENDC
 .ok:	move.l	C_VOICE(a0),a1
-	move.w	d0,6(a1)
+	PAULAW	a1,<move.w	d0,6(a1)>
 	moveq	#0,d2
 	move.b	C_BIT(a0),d2
 	lea	HySqTier,a1
@@ -461,8 +485,8 @@ HySqSmp:
 	add.b	(a1),d2			; + where the loops start in HyDuty
 	add.l	#HyDuty,d2
 	move.l	C_VOICE(a0),a1
-	move.w	d0,4(a1)
-	move.l	d2,(a1)
+	PAULAW	a1,<move.w	d0,4(a1)>
+	PAULAW	a1,<move.l	d2,(a1)>
 	rts
 HySqT:	dc.b	3,4,0,0, 2,2,HyDuty4-HyDuty,0, 1,1,HyDuty2-HyDuty,0
 	IFND	NO_SQDC
@@ -523,9 +547,9 @@ HySndPerWave:
 	ENDC
 .ok:	move.l	a1,d2
 	move.l	C_VOICE(a0),a1
-	move.l	d2,(a1)			; taken at the end of the loop playing now
-	move.w	d1,4(a1)
-	move.w	d0,6(a1)
+	PAULAW	a1,<move.l	d2,(a1)>			; taken at the end of the loop playing now
+	PAULAW	a1,<move.w	d1,4(a1)>
+	PAULAW	a1,<move.w	d0,6(a1)>
 	IFD	HY_WAVERST
 	cmp.w	HyWavePer,d0		; (AUD2PER can't be read back)
 	beq.w	HySndInRange
@@ -567,8 +591,8 @@ HyWaveRst:
 	bsr.w	.pos
 	move.l	d0,d3
 	ENDC
-	move.w	#124,$dff0c6		; AUD2PER for the voice's next loads
-	move.w	#$0004,$dff096		; voice 2 DMA off
+	PAULAA	w,#124,$dff0c6		; AUD2PER for the voice's next loads
+	PAULAD	$0004		; voice 2 DMA off
 	move.w	#$0200,$dff09c		; AUD2 IP clear
 	IFND	HY_WRSTAT
 	moveq	#0,d3			; the limit: the longer period + 2 lines
@@ -604,8 +628,8 @@ HyWaveRst:
 	add.l	#313*227,d0
 .p2:	cmp.l	#260,d0
 	bcs.w	.idle
-	move.w	HyWavePer,$dff0c6
-	move.w	#$8004,$dff096		; DMA on: AUD2LC, AUD2LEN from the start
+	PAULAA	w,HyWavePer,$dff0c6
+	PAULAD	$8004		; DMA on: AUD2LC, AUD2LEN from the start
 	IFD	HY_WRSTAT
 	bsr.w	.pos
 	sub.l	d3,d0
@@ -652,14 +676,14 @@ HySndNoise:
 	move.l	C_VOICE(a0),a1
 	move.w	HyNoiseP,d3		; period Paula is playing now
 	move.w	d0,HyNoiseP
-	move.w	d0,6(a1)
+	PAULAW	a1,<move.w	d0,6(a1)>
 	moveq	#0,d1			; width: bit 3 = 7-bit
 	btst	#3,RRAM+$1f22
 	sne	d1
 	cmp.b	HyNoiseW,d1
 	beq.w	HySndInRange
 	move.b	d1,HyNoiseW		; width changed: the new sample must start now, not
-	move.w	#$0008,$dff096		; at the end of an 8 KB loop. Voice 3 DMA off, new
+	PAULAD	$0008		; at the end of an 8 KB loop. Voice 3 DMA off, new
 	lea	HyNoise15,a1		; sample, back on once Paula has finished the sample
 	move.w	#HY_N15LEN/2,d2		; it is playing (one old period): wait for that here
 	tst.b	d1			; up to 7000 (~2 ms), else from the next VBL but one
@@ -667,8 +691,8 @@ HySndNoise:
 	lea	HyNoise7,a1
 	move.w	#127,d2
 .w:	move.l	C_VOICE(a0),a6
-	move.l	a1,(a6)
-	move.w	d2,4(a6)
+	PAULAW	a6,<move.l	a1,(a6)>
+	PAULAW	a6,<move.w	d2,4(a6)>
 	IFD	HY_AHI			; the virtual voice: DMA off/on, the new sample at the end of
 	tst.b	HyVpOn			; the byte playing, no wait (ahi.s)
 	beq.s	.nvp
@@ -684,7 +708,7 @@ HySndNoise:
 .l2:	cmp.b	$dff006,d1
 	beq.w	.l2
 	dbra	d3,.l
-	move.w	#$8008,$dff096
+	PAULAD	$8008
 	bra.w	HySndInRange
 .later:	move.b	#2,HySndPend
 	bra.w	HySndInRange
@@ -725,7 +749,7 @@ HySndNoise:
 .set:	move.l	C_VOICE(a0),a1
 	move.w	HyNoiseP,d3		; period Paula is playing now
 	move.w	d0,HyNoiseP
-	move.w	d0,6(a1)
+	PAULAW	a1,<move.w	d0,6(a1)>
 	cmp.b	C_GAIN(a0),d2
 	beq.w	.g
 	move.b	d2,C_GAIN(a0)		; level changed: AUDxVOL again
@@ -735,7 +759,7 @@ HySndNoise:
 .g:	cmp.b	HyNoiseW,d1
 	beq.w	HySndInRange
 	move.b	d1,HyNoiseW		; sample changed: the new one must start now, not at
-	move.w	#$0008,$dff096		; the end of the loop. Voice 3 DMA off, new sample,
+	PAULAD	$0008		; the end of the loop. Voice 3 DMA off, new sample,
 					; back on after one old period: waited for here up
 					; to 7000 (~2 ms), else from the next VBL but one
 	lea	HyNoise15,a1
@@ -756,8 +780,8 @@ HySndNoise:
 	lea	HyNoise7T,a1
 	add.l	d0,a1
 .w:	move.l	C_VOICE(a0),a6
-	move.l	a1,(a6)
-	move.w	d2,4(a6)
+	PAULAW	a6,<move.l	a1,(a6)>
+	PAULAW	a6,<move.w	d2,4(a6)>
 	IFD	HY_AHI			; the virtual voice: DMA off/on, the new sample at the end of
 	tst.b	HyVpOn			; the byte playing, no wait (ahi.s)
 	beq.s	.nvp
@@ -773,7 +797,7 @@ HySndNoise:
 .l2:	cmp.b	$dff006,d1
 	beq.w	.l2
 	dbra	d3,.l
-	move.w	#$8008,$dff096
+	PAULAD	$8008
 	bra.w	HySndInRange
 .later:	move.b	#2,HySndPend
 	bra.w	HySndInRange
@@ -1085,7 +1109,7 @@ hy_sqlen:
 	lea	HyDuty,a1
 	add.w	d0,a1
 	move.l	C_VOICE(a0),a6
-	move.l	a1,(a6)			; taken at the end of the loop playing now
+	PAULAW	a6,<move.l	a1,(a6)>			; taken at the end of the loop playing now
 	ELSE
 	move.l	d0,d2			; the duty in the loop the pitch has now
 	moveq	#0,d1
@@ -1440,18 +1464,18 @@ hy_nr52:
 	lea	HyDuty,a1		; duty 0 again
 	IFD	HY_AHI			; Paula's voices or the virtual ones (ahi.s)
 	move.l	HyCh1+C_VOICE,a0
-	move.l	a1,(a0)
-	move.w	#4,4(a0)
+	PAULAW	a0,<move.l	a1,(a0)>
+	PAULAW	a0,<move.w	#4,4(a0)>
 	move.l	HyCh2+C_VOICE,a0
-	move.l	a1,(a0)
-	move.w	#4,4(a0)
+	PAULAW	a0,<move.l	a1,(a0)>
+	PAULAW	a0,<move.w	#4,4(a0)>
 	clr.w	HySqTier
 	ELSE
-	move.l	a1,$dff0a0
-	move.l	a1,$dff0b0
+	PAULAA	l,a1,$dff0a0
+	PAULAA	l,a1,$dff0b0
 	IFND	HY_SQ8
-	move.w	#4,$dff0a4
-	move.w	#4,$dff0b4
+	PAULAA	w,#4,$dff0a4
+	PAULAA	w,#4,$dff0b4
 	clr.w	HySqTier
 	ENDC
 	ENDC

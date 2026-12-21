@@ -417,6 +417,9 @@ HyVpRebuild:
 ; ---- d0.w = a DMACON value for the audio voices (bit 15 set/clear, bits 0-3): Paula's, or
 ; the virtual voices'. Keeps every register.
 HyAudDma:
+	IFD	HY_A1T			; (test builds: the DMA bits in A1tPDma, a1t.s)
+	jsr	A1tDmaD0
+	ENDC
 	tst.b	HyVpOn
 	bne.s	.vp
 	move.w	d0,$dff096

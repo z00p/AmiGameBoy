@@ -1,6 +1,6 @@
 # AmiGameBoy
 
-**AmiGameBoy 2.9, community version** (16 December 2026). Download: the LhA archive on the [Releases](https://github.com/z00p/AmiGameBoy/releases) page, or Aminet misc/emu/AmiGameBoyCE.lha.
+**AmiGameBoy 3.0, community version** (21 December 2026). Download: the LhA archive on the [Releases](https://github.com/z00p/AmiGameBoy/releases) page, or Aminet misc/emu/AmiGameBoyCE.lha.
 
 AmiGameBoy is a Game Boy and Game Boy Color emulator for AGA Amigas, in
 68020+ assembly. It plays .gb and .gbc cartridges with sound, battery
@@ -352,10 +352,12 @@ program starts, without Save Prefs.
 ## Not supported
 - AGA 030: Game Boy Color-only cartridges (refused with a message);
   dual-mode cartridges run in mono.
-- Cartridges over 8 MB (AGA and RTG) or over 2 MB (AGA 030): refused.
+- Cartridges over 8 MB: refused.
 - The link cable, the Game Boy Camera and the Game Boy Printer.
 - AGA 030: Super Game Boy features. AGA and RTG: the Super Game Boy's
-  own sound, and players 3 and 4 in its multi-player games.
+  own sound, and players 3 and 4 in its multi-player games. A few
+  games play their music only on the Super Game Boy (Animaniacs): with
+  Super Game Boy unticked they play it as on a Game Boy.
 - From the original menu, not connected in this version: frozen games
   (snapshots), cheats and the monitor. Keyboard, joystick and CD32 pad
   are always active, whatever the Joy type (Standard Joypad: see
@@ -432,6 +434,10 @@ program, so there is no separate RTG AHI program. The RTG big menu now
 fills the whole width of a widescreen mode (Menu = 4:3 for the old
 layout), and Insert no longer opens on the list of volumes when its
 remembered drawer has gone.
+Version 3.0 draws overlapping sprites in mono games as a Game Boy does
+on AGA and AGA 030 (the one further left on top), loads cartridges of
+up to 8 MB in AGA 030 too, and starts sound channel 1 as the Game Boy's
+start-up leaves it.
 
 ## Source and building
 

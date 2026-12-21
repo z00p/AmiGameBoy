@@ -1216,7 +1216,11 @@ PoneScrollBG:
 
 	CNOP	0,4
 OBJPrint:
+	IFD	HY_OBJXPRI		; hybrid: DMG sprite priority (objpri.s), the same 6 bytes
+	JMP	HyObjPrint
+	ELSE
 	LEA	DirGfxOBJ,A1
+	ENDC
 	MOVE.W	OBJNUM,D0
 	SUBQ.W	#1,D0
 	BCS	NOHAYOBJ

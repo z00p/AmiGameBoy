@@ -102,6 +102,9 @@ Start:	movem.l	d2-d7/a2-a6,-(sp)
 	jsr	OpenLibrary(a6)
 	move.l	d0,HyDosBase
 	beq.w	.nomem
+	IFD	HY_A1T			; test: the case file GB:AmiGB.t (a1t.s)
+	jsr	A1tLoad
+	ENDC
 	IFD	HY_CRASHLOG		; test: any CPU exception -> PROGDIR:crash.log (crashlog.s)
 	jsr	cr_install
 	ENDC
@@ -356,7 +359,7 @@ HyMenuEmul:
 	IFD	HY_AHI			; Paula's voices or the virtual ones as this visit has AHI (ahi.s)
 	jsr	HyVpCont
 	ELSE
-	move.w	#$800f,$dff096		; voices on again (Paula kept their samples and
+	PAULAD	$800f			; voices on again (Paula kept their samples and
 	bsr.w	HySndAllVol		; periods), volumes back
 	ENDC
 	ENDC
@@ -592,6 +595,9 @@ HyMenuLeave:
 	ENDC
 	IFD	HY_AHI			; (test) GB:AmiGB.ahi, the dump (ahi.s)
 	jsr	AhiTestOut
+	ENDC
+	IFD	HY_A1T			; test: GB:AmiGB.snap (a1t.s)
+	jsr	A1tSave
 	ENDC
 	jsr	HyResult
 .nopic:
@@ -846,6 +852,10 @@ tHyErrType:	dc.b	4,"Unknown cartridge type",0,"Not supported yet",0
 	IFD	GBC_RTG
 tHyErrRtg:	dc.b	4,"No RTG screen",0,"Needs a 16-bit Picasso96 mode",0
 	ENDC
+	IFD	HY_REL30		; the 3.0 release (with HY_REL20 to HY_REL29)
+HyAb0:		dc.b	"AmiGameBoy 3.0 community version",0
+HyAb1:		dc.b	"(21 December 2026)",0
+	ELSE
 	IFD	HY_REL29		; the 2.9 release (with HY_REL20 to HY_REL28)
 HyAb0:		dc.b	"AmiGameBoy 2.9 community version",0
 HyAb1:		dc.b	"(16 December 2026)",0
@@ -903,6 +913,7 @@ HyAb1:		dc.b	"(14 November 2026)",0
 	ENDC
 	ENDC
 	ENDC
+	ENDC
 HyAb2:		dc.b	"Menu and display:",0
 HyAb4:		dc.b	"Game Boy engine (Wzonka-Lad):",0
 	IFD	HY_CREDVH		; Wzonka-Lad is Ville Helin's (GitHub issue #7)
@@ -915,6 +926,13 @@ HyAb7:		dc.b	"Community version: z00p",0
 HyAb8:		dc.b	"GNU GPL v2, no warranty",0
 	IFD	HY_BNAME		; a test build's name in the titles: BUILDNAME= sh build.sh rel
 	include	"bname.i"		; (build/bname.i: HyWTitle, HySTitle "AmiGameBoy <name>")
+	ELSE
+	IFD	HY_REL30
+HyWTitle:	dc.b	"AmiGameBoy 3.0",0
+HySTitle:	dc.b	"AmiGameBoy 3.0"
+	IFND	HY_CREDZ		; (the three authors need the room)
+		dc.b	" community version"
+	ENDC
 	ELSE
 	IFD	HY_REL29
 HyWTitle:	dc.b	"AmiGameBoy 2.9",0
@@ -992,6 +1010,7 @@ HySTitle:	dc.b	"AmiGameBoy 2.0 community version"
 	ELSE
 HyWTitle:	dc.b	"AmiGameBoy 1.0",0
 HySTitle:	dc.b	"AmiGameBoy 1.0 community version"
+	ENDC
 	ENDC
 	ENDC
 	ENDC

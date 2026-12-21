@@ -2062,7 +2062,11 @@ ERDEVICE2:
 
 	CNOP	0,8
 NOMPREFS:
+	IFD	HY_A1T			; (test runs: their own prefs, never the user's; src/hybrid/a1t.s)
+	DC.B	"GB:AmiGB.prefs",0,0,0,0,0,0,0,0
+	ELSE
 	DC.B	"S:AmiGameBoy.prefs",0,0,0,0
+	ENDC
 
 ; -=-=-=-==-=-=-=-==-=-=-=-=-=-=-=-=-=-=-=-=-=-
 	CNOP	0,8

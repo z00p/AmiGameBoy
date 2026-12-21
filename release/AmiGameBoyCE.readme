@@ -38,6 +38,10 @@ on. This community version, released with his consent, keeps his menu
 and his AGA display and runs the games on the Game Boy engine of
 Wzonka-Lad by Ville Helin (GPL-2).
 
+3.0   AGA and AGA 030: overlapping sprites in mono games drawn as on
+      a Game Boy (the one further left on top). AGA 030: cartridges
+      of up to 8 MB, as AGA and RTG. All three: sound channel 1
+      starts as the Game Boy's start-up leaves it.
 2.9   A Sound menu in all three programs: Sound Output Paula or AHI
       (AGA and RTG; AHI on the AGA screen untested) and the AHI mode,
       kept by Save Prefs. The RTG AHI program goes. The RTG big menu
