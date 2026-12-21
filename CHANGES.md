@@ -11,8 +11,9 @@ Aminet: misc/emu/AmiGameBoyCE.lha.
 **Sprites (AGA and AGA 030, mono games)**
 - **Overlapping sprites**: where two sprites overlap, the one further left is
   drawn on top, as on a Game Boy. Before, their colours mixed.
-- **Sprites turned off**: no longer drawn and wiped behind the scenes. On a
-  68030/50 Escape 2042 shows about 14 % more frames (measured in WinUAE).
+- **Sprites switched off**: when a game switches its sprites off, they're no
+  longer drawn and wiped anyway. On a 68030/50 Escape 2042 shows about 14 %
+  more frames (measured in WinUAE).
 
 **Cartridges**
 - **8 MB on AGA 030**: it took cartridges of up to 2 MB; now, like AGA and
@@ -62,6 +63,8 @@ Afrotechmods / FAmiga (CD32 pad read).
 
 **Problems**: please open an issue with the game, the program (AGA, AGA 030
 or RTG), the Sound Output, your machine and what you saw.
+
+SHA-256 of AmiGameBoy-3.0.lha: ab1649beb1e3dbe80bdb39e5dbbf13de795f9cd9f7383c1d8467ae10cfb999ed
 
 ## 2.9
 
