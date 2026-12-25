@@ -1,5 +1,84 @@
 # Changes
 
+## 3.1
+
+AmiGameBoy 3.1, community version: a Game Boy and Game Boy Color emulator for AGA
+Amigas, on the AGA screen or a graphics board. By Juan Antonio Gómez Gálvez
+(AmiGameBoy: menu and display), Ville Helin (Wzonka-Lad: the Game Boy engine)
+and z00p (community version: sound, Game Boy Color, Super Game Boy). Also on
+Aminet: misc/emu/AmiGameBoyCE.lha.
+
+**Picture**
+- **Left edge (AGA and AGA 030, mono games)**: the thin light line at the left
+  edge of dark pictures is gone (Rhythm Land's title screen, Sam Mallard).
+- **AGA 030 is faster**: each picture takes 1.2 to 1.5 ms less to draw
+  (measured in WinUAE as a 68030/50). Sam Mallard skips about 40 % fewer
+  pictures. Most other games play as before.
+- **Missing sprites (mono games)**: some games lost all but two of their
+  sprites at times. The ring of dots in Quartet is complete again.
+
+**Battery saves**
+- **A failed save keeps the old one**: when a save can't be written (disk full
+  or write-protected), a message says so, the old .sav file stays as it was
+  and the cartridge stays in. Before, the old save could be lost.
+- **Eject** asks before it drops a game that hasn't been saved.
+- **64 KB saves** on MBC3 cartridges are kept in full. Before, only the first
+  2 KB were.
+
+**Cartridges**
+- **Cartridges with a clock (MBC3)**: the clock runs at the right speed and
+  games can set it. It starts from zero at each Power ON. Before, a game that
+  set its clock overwrote part of its save.
+- **Insert**: a cartridge file that can't be read to the end is no longer left
+  half loaded.
+
+**Settings file (AmiGameBoy.config)**
+- **Super Game Boy off for single games (AGA and RTG)**: the line
+  `Super Game Boy Off = Animaniacs` starts that game as a plain Game Boy, with
+  its Game Boy music. Other Super Game Boy games keep their border and
+  colours. One game a line, by the name shown in the menu.
+- The file can be up to 8 KB long. Before, lines after the first 2 KB were
+  ignored.
+
+**Upgrading from 3.0**: unpack over it. AmiGameBoy.config and the saves are
+kept. A new settings file has the Animaniacs line; add it to an existing one
+by hand.
+
+**Requirements**: as 3.0.
+
+**Known issues**
+- Cartridges with a clock: the time isn't saved.
+- AHI on the AGA screen: untested (as 3.0).
+- Menu = 4:3: a dark side shows grey where a requester is over it, until the
+  requester closes (as 3.0).
+- The Super Game Boy's own sound isn't played. A few games have their music
+  only there; the Super Game Boy Off line gives them their Game Boy music.
+
+**Tried on real hardware**: an A1200 with a PiStorm (Emu68, HDMI), with
+AGA 030 test builds that had the same fixes:
+- Rhythm Land: the line at the left edge of the title screen is gone.
+- Quartet: the full ring of dots, on the countdown and in play.
+- Sam Mallard plays well with the faster drawing.
+
+The left-edge fix in the AGA program, the save changes and the cartridge
+clock have only been tested in WinUAE.
+
+**Install**: unpack AmiGameBoy-3.1.lha and start AGA, AGA 030 or RTG in the
+AmiGameBoy drawer. ReadMe.txt and AmiGameBoy.guide have the keys, the pad,
+the settings and the saves. No games are included: use cartridge images you
+may legally have.
+
+**Credits**: Juan Antonio Gómez Gálvez (AmiGameBoy: menu and display), Ville
+Helin (Wzonka-Lad: the Game Boy engine) and z00p (community version, sound,
+Game Boy Color, Super Game Boy, big menu, AHI); Multivac (icons and graphics
+in Juan's original), Ventzislav Tzvetkov (later small fixes to Wzonka-Lad),
+Afrotechmods / FAmiga (CD32 pad read).
+
+**Problems**: please open an issue with the game, the program (AGA, AGA 030
+or RTG), the Sound Output, your machine and what you saw.
+
+SHA-256 of AmiGameBoy-3.1.lha: 559d38273f36964c48163379e331663b03e2c936ec126fe1aba0f9110052549b
+
 ## 3.0
 
 AmiGameBoy 3.0, community version: a Game Boy and Game Boy Color emulator for AGA
