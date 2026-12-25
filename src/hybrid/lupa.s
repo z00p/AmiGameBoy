@@ -422,7 +422,12 @@ LupaLeave:
 	tst.l	d0
 	bmi.s	.no			; Cancel: the menu stays
 	bra.s	.yes
-.save:	jsr	SaveBatt
+.save:
+	IFD	HY_SAVEFIX		; (the same 6 bytes) a failed save: the menu stays (savefix.s)
+	jsr	HySaveLeave
+	ELSE
+	jsr	SaveBatt
+	ENDC
 .yes:	moveq	#1,d0
 	bra.s	.x
 .no:	moveq	#0,d0

@@ -19,7 +19,11 @@
 ; gbc_rmcc: the tick into gbc_ccon, the colour table made again at the next picture, the line
 ; "Colours = LCD|Raw" written as above. (A file that spells it "Colors" gets a Colours line.)
 
+	IFD	HY_CFG8K
+RMBUF		=8192			; as padcfg.s reads
+	ELSE
 RMBUF		=2048			; as padcfg.s reads
+	ENDC
 RM_ITEM		=17			; Bezel; Scanlines is the next
 RM_OPTIONS	=2			; Juan's Options menu
 	IFD	GBC_RSTYLE

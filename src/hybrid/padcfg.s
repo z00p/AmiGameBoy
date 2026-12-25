@@ -48,7 +48,17 @@ HyPadApply:
 	rts
 
 	IFD	HY_MENU
+	IFD	HY_CFG8K		; 24 Dec 2026: settings behind the first 2 KB were not read
+PADBUF		=8192
+PADTXT	MACRO
+	lea	HyPadBuf,\1
+	ENDM
+	ELSE
 PADBUF		=2048			; the file is read up to here
+PADTXT	MACRO
+	move.l	sp,\1
+	ENDM
+	ENDC
 pr_WindowPtr	=$b8
 
 ; everything preserved; ends in HyAutoStart (whose call in Juan's menu this one replaces)
@@ -69,30 +79,51 @@ HyPadCfg:
 	move.l	#1005,d2		; MODE_OLDFILE
 	jsr	-30(a6)			; Open
 	move.l	d0,d4
+	IFD	HY_CFG8K
+	beq.w	.new
+	ELSE
 	beq.s	.new
+	ENDC
+	IFND	HY_CFG8K
 	lea	-PADBUF(sp),sp
+	ENDC
 	move.l	d4,d1
+	IFD	HY_CFG8K
+	move.l	#HyPadBuf,d2
+	ELSE
 	move.l	sp,d2
+	ENDC
 	move.l	#PADBUF,d3
 	jsr	-42(a6)			; Read
 	move.l	d0,d5
 	move.l	d4,d1
 	jsr	-36(a6)			; Close
-	move.l	sp,a0
+	PADTXT	a0
 	tst.l	d5
+	IFD	HY_CFG8K
+	ble.w	.read
+	ELSE
 	ble.s	.read
+	ENDC
 	lea	(a0,d5.l),a1
+HY_FARP	SET	0
 	IFD	GBC_RTGMODE		; (further away with gbc_mdcfg's call below)
+HY_FARP	SET	1
+	ENDC
+	IFD	HY_CFG8K
+HY_FARP	SET	1
+	ENDC
+	IFNE	HY_FARP
 	bsr.w	HyPadParse
 	ELSE
 	bsr.s	HyPadParse
 	ENDC
 	IFD	HY_BEZHOOK		; the other settings in the same text (bezel.s)
-	move.l	sp,a0
+	PADTXT	a0
 	jsr	HyCfgExtra
 	ENDC
 	IFD	GBC_BLEND		; RTG LCD blend on/off (gbc_rtg.s)
-	move.l	sp,a0			; (a1: the end, as HyPadParse left it)
+	PADTXT	a0			; (a1: the end, as HyPadParse left it)
 	jsr	gbc_blendcfg
 	ENDC
 	IFD	GBC_RBEZ		; RTG bezel and scanlines (gbc_rtg.s)
@@ -102,34 +133,41 @@ HY_RCFG	SET	1
 HY_RCFG	SET	1
 	ENDC
 	IFD	HY_RCFG
-	move.l	sp,a0
+	PADTXT	a0
 	jsr	gbc_rcfg
 	ENDC
 	IFD	GBC_CCOPT		; "Colours = Raw | LCD" (gbc_line.s)
-	move.l	sp,a0
+	PADTXT	a0
 	jsr	gbc_cccfg
 	ENDC
 	IFD	SGB_AGA			; "Super Game Boy = Auto | Off" (AGA, sgbaga.s)
-	move.l	sp,a0
+	PADTXT	a0
 	jsr	sgb_acfg
 	ENDC
+	IFD	SGB_GAME		; "Super Game Boy Off = <game>" lines (sgbgame.s)
+	PADTXT	a0
+	jsr	sgb_gamecfg
+	ENDC
 	IFD	HY_PACEOPT		; "Pacing = 60 Hz | 50 Hz | Smooth" (pacing.s)
-	move.l	sp,a0
+	PADTXT	a0
 	jsr	hy_pacecfg
 	ENDC
 	IFD	HY_CD32KIT		; "Pad = CD32 pad | KTRL CD32+" (cd32read.s)
-	move.l	sp,a0
+	PADTXT	a0
 	jsr	HyCD32Cfg
 	ENDC
 	IFD	SGB_2P			; "Pad 2 = CD32 pad | KTRL CD32+": port 1 (sgb.s)
-	move.l	sp,a0
+	PADTXT	a0
 	jsr	sgb_padcfg
 	ENDC
 	IFD	GBC_RTGMODE		; "RtgMode = Auto | $<ModeID> | <w>x<h>" (rtgchoice.s)
-	move.l	sp,a0
+	PADTXT	a0
 	jsr	gbc_mdcfg
 	ENDC
-.read:	lea	PADBUF(sp),sp
+.read:
+	IFND	HY_CFG8K
+	lea	PADBUF(sp),sp
+	ENDC
 	bra.s	.done
 .new:	move.l	#HyPadCfgName,d1	; none: write the defaults, to be edited
 	move.l	#1006,d2		; MODE_NEWFILE
@@ -404,6 +442,13 @@ HyPadCfgText:
 	ENDC
 	dc.b	"Super Game Boy = Auto",10
 	ENDC
+	IFD	SGB_GAME
+	dc.b	"; Super Game Boy Off = <game> starts that game as a plain Game Boy",10
+	dc.b	"; whatever the line above says: for the few games that play their music",10
+	dc.b	"; on the Super Game Boy (Animaniacs). The name as the cartridge has it",10
+	dc.b	"; (the menu shows it), one game a line.",10
+	dc.b	"Super Game Boy Off = Animaniacs",10
+	ENDC
 	IFD	HY_PACEOPT
 	dc.b	"; Pacing (the menu's Screen setting): 60 Hz runs the game at full speed",10
 	dc.b	"; with every picture shown, on a screen that takes 60 Hz (a TV, a scaler,",10
@@ -416,4 +461,8 @@ HyPadCfgEnd:
 	even
 	ENDC
 
+	IFD	HY_CFG8K
+	SECTION	hypadbss,BSS
+HyPadBuf: ds.b	PADBUF
+	ENDC
 	SECTION	hybrid,CODE

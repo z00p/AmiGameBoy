@@ -26,6 +26,17 @@
 ; a0 = the cartridge header base, d0.l = the cart type ($147, upper bytes 0)
 ; -> d0.l = the mapper list's RAM index: 4 for MBC5 with $149 = 4 or 5, else $149 & 3
 hy_ramidx:
+	IFD	HY_RTC			; MBC3 with 64 KB: its 32 KB list (RAM banks; the mask is 15)
+	cmp.b	#$0f,d0
+	bcs.s	.n3
+	cmp.b	#$13,d0
+	bhi.s	.n3
+	cmp.b	#5,$149(a0)
+	bne.s	.n3
+	moveq	#3,d0
+	rts
+.n3:
+	ENDC
 	cmp.b	#$19,d0
 	bcs.s	.std
 	cmp.b	#$1e,d0
@@ -45,6 +56,13 @@ hy_ramidx:
 ; ---- menu.s HyBattKbs (Insert): d0.b = $147, a0 = DirCart (page 0 at $80). MBC5 with
 ; $149 = 4 -> BattKbs 4 (128 KB), 5 -> 5 (64 KB). All registers kept.
 HySaveKbs:
+	IFD	HY_RTC			; MBC3 too (64 KB: the "MBC30")
+	cmp.b	#$0f,d0
+	bcs.s	.n3
+	cmp.b	#$13,d0
+	bls.s	.n5
+.n3:
+	ENDC
 	cmp.b	#$19,d0
 	bcs.s	.x
 	cmp.b	#$1e,d0
@@ -89,7 +107,11 @@ HyBattWrX:
 	rts
 
 ; ---- Juan's CalChecksum, at its end: d2 = his sum; the extra banks' words added
-HyChkX:	movem.l	d0-d1/d3/a0,-(sp)
+HyChkX:
+	IFD	HY_SAVEFIX		; a sum that knows the order, all banks (savefix.s)
+	jmp	HyChkOrd
+	ENDC
+	movem.l	d0-d1/d3/a0,-(sp)
 	bsr.w	HyXLen
 	beq.s	.x
 	lea	ERAMX,a0

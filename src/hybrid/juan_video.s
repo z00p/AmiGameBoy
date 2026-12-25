@@ -387,8 +387,15 @@ DescongelaAMIGA:
 	ENDC
 	NOP
 ;;	-=-=-=-==-=-=-=-=-=-=-
+	IFD	HY_PEN0BANK		; colour bank 0 back first (pen0bank.s; the same 12 bytes)
+	JSR	HyPen0Out
+	NOP
+	NOP
+	NOP
+	ELSE
 	CLR.W	$180(A6)
 	MOVE.L	WBCopp,$80(A6)
+	ENDC
 	NOP
 	MOVE.L	WBCopp,$84(A6)
 	NOP
@@ -940,7 +947,11 @@ AcCoRutColorBG:
 	MOVE.W	#$1A8,(A3)+
 	MOVE.W	(A1,D1.W*2),(A3)+
 	MOVE.W	#$180,(A3)+
+	IFD	HY_PEN0DBG		; test: pen 0 magenta
+	MOVE.W	#$0F0F,(A3)+
+	ELSE
 	MOVE.W	(A1,D1.W*2),(A3)+
+	ENDC
 
 	BRA	AcCoRet4
 
@@ -960,7 +971,11 @@ AcCoRutColorBG:
 	CNOP	0,8
 ActualizaGFX:
 ; -----------------------------
+	IFD	HY_TSKIP		; hybrid: only the passes with a tile to redraw (tskip.s), the same 6 bytes
+	JMP	HyTileScan
+	ELSE
 	LEA	VRAM+$1800,A0
+	ENDC
 	LEA	PantAnt0(PC),A1
 	BSR	ActGfxRutMinus
 ; -----------------------------
@@ -976,6 +991,7 @@ ActualizaGFX:
 	LEA	PantAntC(PC),A1
 	BSR	ActGfxRutPlus
 ; -----------------------------
+ActGfxClear:
 	LEA	Regs+TabRedef+$180(PC),A6
 	MOVEM.L	Ceros(PC),D0-D7/A0-A5
 	MOVEM.L	D0-D7/A0-A5,-(A6)
@@ -1642,7 +1658,11 @@ PonePaleta:
 	MOVE.W	(A0,D1.W*2),COLOR2+($9*4)+2
 	MOVE.W	(A0,D1.W*2),COLOR2+($D*4)+2
 	BFEXTU	D0{30:2},D1
+	IFD	HY_PEN0DBG		; test: pen 0 (BG colour 0) magenta (the Rhythm Land edge line)
+	MOVE.W	#$0F0F,COLOR0+($0*4)+2
+	ELSE
 	MOVE.W	(A0,D1.W*2),COLOR0+($0*4)+2
+	ENDC
 	MOVE.W	(A0,D1.W*2),COLOR2+($4*4)+2
 	MOVE.W	(A0,D1.W*2),COLOR2+($8*4)+2
 	MOVE.W	(A0,D1.W*2),COLOR2+($C*4)+2
@@ -2112,6 +2132,10 @@ TabSprCoor:	DS.L	(256*4)
 	CNOP	0,8
 MasterCopper:
 	DC.W	$01FC,$000F
+	IFD	HY_PEN0BANK		; colour 0 black, the picture's colours in bank 4 (pen0bank.s)
+	DC.W	$0106,$0020,$0180,$0000
+	DC.W	$0106,$8020,$010C,$8099
+	ENDC
 DirSprit0:	DS.W	4
 DirSprit1:	DS.W	4
 DirSprit2:	DS.W	4
@@ -2165,8 +2189,13 @@ BezCopT:	DCB.L	37,$01FE0000	; HyBezOn fills them (bezel.s). T: frame top
 
 ScrBits:DC.W	$0102,$CC00
 	DC.W	$0104,$0007
+	IFD	HY_PEN0BANK
+BpCon3:	DC.W	$0106,$8020
+	DC.W	$010C,$8099
+	ELSE
 BpCon3:	DC.W	$0106,$0020
 	DC.W	$010C,$0011
+	ENDC
 	IFND	NO_BEZEL		; R: Juan's display back (line $47)
 BezCopR:	DCB.L	27,$01FE0000
 	ENDC

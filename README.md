@@ -1,6 +1,6 @@
 # AmiGameBoy
 
-**AmiGameBoy 3.0, community version** (21 December 2026). Download: the LhA archive on the [Releases](https://github.com/z00p/AmiGameBoy/releases) page, or Aminet misc/emu/AmiGameBoyCE.lha.
+**AmiGameBoy 3.1, community version** (25 December 2026). Download: the LhA archive on the [Releases](https://github.com/z00p/AmiGameBoy/releases) page, or Aminet misc/emu/AmiGameBoyCE.lha.
 
 AmiGameBoy is a Game Boy and Game Boy Color emulator for AGA Amigas, in
 68020+ assembly. It plays .gb and .gbc cartridges with sound, battery
@@ -227,6 +227,10 @@ setting per line:
                  gives the plain Game Boy look. A file from 2.2 or
                  before has no such line, so Auto. See Super Game Boy
                  below.
+  Super Game Boy Off = Animaniacs  AGA and RTG: that game always starts
+                 as a plain Game Boy, whatever the line above says. One
+                 game a line, by the name the menu shows for it. A new
+                 file has the Animaniacs line.
   Joy type = Keyboard Only  RTG: the menu's Joy type (Amiga JoyStick,
                  Keyboard Only, CD32 Joypad or Standard Joypad). Written
                  when you pick one in the menu; it wins over the one
@@ -279,16 +283,23 @@ drifts. Player 1 stays on port 2 and the keyboard. With a Mega Multi
 or similar adapter in port 1, add the line Pad 2 = KTRL CD32+. Players
 3 and 4 read as nothing pressed.
 
-The Super Game Boy's own sound is not played.
+The Super Game Boy's own sound is not played. A few games play their
+music only through it (Animaniacs): add a line such as
+Super Game Boy Off = Animaniacs to the settings file and that game
+starts as a plain Game Boy, with its Game Boy music, while the others
+keep the Super Game Boy.
 
 ## Battery saves
 A game that saves keeps its battery RAM in a .sav file beside the
 cartridge, with the cartridge's name (Game.gb, Game.sav). Saves of up
 to 128 KB are kept. The file is loaded when the cartridge is inserted.
-When you insert another cartridge or quit and the save has changed, the
-program asks before it writes the file. So to keep a save: Esc to the
-menu, then Quit or Insert, and answer Save. Don't switch off or reset
-from inside a game.
+When you insert another cartridge, eject or quit and the save has
+changed, the program asks before it writes the file. So to keep a save:
+Esc to the menu, then Quit, Insert or Eject, and answer Save. Don't
+switch off or reset from inside a game.
+If the file can't be written (a full or write-protected disk), a message
+says so, the old .sav stays as it was and the cartridge stays in. Make
+room and save again.
 
 ## The menu
 LCD fade is the choice of palette for mono games: Grey, Green, Blue or
@@ -363,7 +374,9 @@ program starts, without Save Prefs.
   are always active, whatever the Joy type (Standard Joypad: see
   Controls above).
 - AGA: a picture with more than 255 colours at once loses some (rare).
-Cartridge types MBC1, MBC2, MBC3 (with the clock) and MBC5 are handled.
+- MBC3 cartridges with a clock: the clock runs, but it starts at zero
+  each Power ON. The .sav file holds the game's save, not the time.
+Cartridge types MBC1, MBC2, MBC3 and MBC5 are handled.
 
 ## Credits
 - Juan Antonio Gómez Gálvez: AmiGameBoy, the menu and the display.
@@ -438,6 +451,11 @@ Version 3.0 draws overlapping sprites in mono games as a Game Boy does
 on AGA and AGA 030 (the one further left on top), loads cartridges of
 up to 8 MB in AGA 030 too, and starts sound channel 1 as the Game Boy's
 start-up leaves it.
+Version 3.1 removes the thin light line at the left edge of the picture
+on AGA and AGA 030, draws faster on AGA 030, shows sprites that went
+missing in some mono games (Quartet), keeps the old save when a new one
+can't be written, runs the clock of cartridges that have one, and can
+switch the Super Game Boy off for single games.
 
 ## Source and building
 

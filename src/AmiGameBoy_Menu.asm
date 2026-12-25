@@ -737,6 +737,11 @@ AskSaveBatt:
 	BSR	CalChecksum
 	CMP.L	CheckId,D2
 	BEQ.S	AskSaveBattRet
+	IFD	HY_SVTEST		; test: the answer from a script (hybrid/svtest.s)
+	JSR	SvAsk
+	BEQ.S	AskSaveBattYes
+	RTS
+	ENDC
 
 	BSR	DisMouse
 	MOVEM.L	MCeros(PC),D0-D7/A0-A6
@@ -756,10 +761,18 @@ AskSaveBattSave:
 	JSR	CloseAskSaveBattWindow
 	BSR	EnaMouse
 
+	IFD	HY_SVTEST
+AskSaveBattYes:
+	ENDC
+	IFD	HY_SAVEFIX		; hybrid/savefix.s; the same 8 bytes
+	JMP	HyAskSave
+	NOP
+	ELSE
 	BSR	SaveBatt
 
 	MOVEQ	#0,D0
 	RTS
+	ENDC
 
 AskSaveBattCancel:
 	ADD.W	#16+4,SP
@@ -784,6 +797,10 @@ AskSureClear:
 	MOVE.L	#"Clea",ClearIText0+16
 	MOVE.B	#"r",ClearIText0+20
 AskSure:
+	IFD	HY_SVTEST		; test: the answer from a script (hybrid/svtest.s)
+	JSR	SvSure
+	RTS
+	ENDC
 	BSR	DisMouse
 	MOVEM.L	MCeros(PC),D0-D7/A0-A6
 	JSR	OpenClearWindow
@@ -892,9 +909,14 @@ Eject:
 	TST.L	BucCart(PC)
 	BEQ	EjNoHayCart
 
+	IFD	HY_SAVEFIX		; hybrid: the save first (hybrid/savefix.s; the same 8 bytes)
+	JMP	HyEjectGo
+	NOP
+	ELSE
 	BSR	AskSureEject
 	BEQ.S	EjectSi
 	RTS
+	ENDC
 EjectSi:
 	IFD	HY_CRASHLOG
 	HYSTEP	23,DirCart
@@ -905,6 +927,9 @@ EjectSi:
 	JSR	-$D2(A6)		; Libera memoria.
 	CLR.L	BucCart
 	CLR.L	DirCart
+	IFD	HY_SAVEFIX
+HyEjPanel:
+	ENDC
 
 
 	MOVE.L	#MainMenuIText12,MainMenuText12+$C	; No Cart Inserted.
@@ -1094,10 +1119,14 @@ NoHayCart:
 	ADD.L	#$80,$0C(A0)
 	MOVE.L	BucCart(PC),$14(A0)	; tendria que ser BucFile
 	MOVE.L	_XpkBase,A6
+	IFD	HY_SAVEFIX		; hybrid: its error (hybrid/savefix.s; the same 6 bytes)
+	JSR	HyXpkUn
+	ELSE
 	JSR	-48(A6)		; xpkUnPack
 ;;	B??  error
 
 	BRA.S	NoCompri0
+	ENDC
 NoDescomXpk:
 
 ;	--------------------
@@ -1115,7 +1144,11 @@ SiCompri0:
 	MOVE.L	BucFile(PC),D3
 	SUB.L	#(4*4),D3
 	BSR	ReadFile
+	IFD	HY_SAVEFIX		; hybrid: the old cartridge is gone (hybrid/savefix.s)
+	BNE.W	HyInsErr
+	ELSE
 	BNE	ReadError
+	ENDC
 
 	BSR	CloseFile
 	IFD	HY_CRASHLOG
@@ -1500,8 +1533,14 @@ NoGBCart:
 	LEA	tErNoGBCart,A0
 	BRA	ImpError
 OutOfMem:
+	IFD	HY_SAVEFIX		; hybrid/savefix.s; the same 10 bytes
+	JMP	HyInsMem
+	NOP
+	NOP
+	ELSE
 	CLR.L	BucCart
 	BSR	CloseFile
+	ENDC
 	LEA	tErOutOfMem,A0
 	BRA	ImpError
 
@@ -1654,9 +1693,17 @@ SaveBattRut1:
 	BNE.S	SaveBattRut
 	RTS
 SaveBattRut:
+	IFD	HY_SAVEFIX		; hybrid/savefix.s; the same bytes, what follows is not used
+	JMP	HySaveFix
+HyInsErr:
+	JMP	HyInsFail		; (from Insert)
+	NOP
+	NOP
+	ELSE
 	MOVE.L	CheckId,D7		; ¿Ha cambiado el Checksum?
 	BSR	CalChecksum
 	MOVE.L	D2,CheckId		; Guarda Check-Sum.
+	ENDC
 	CMP.L	D2,D7
 	BNE.S	SaveBattRut0
 	RTS
@@ -2645,6 +2692,9 @@ WriteFile:
 	MOVE.L	_DosBase,A6
 	MOVE.L	DisBase,D1
 	MOVE.L	D3,-(SP)
+	IFD	HY_SVTEST
+	JSR	SvWr
+	ENDC
 	JSR	-48(A6)			; WRITE
 	MOVE.L	(SP)+,D3
 	CMP.L	D0,D3
@@ -2653,6 +2703,9 @@ ReadFile:
 	MOVE.L	_DosBase,A6
 	MOVE.L	DisBase,D1
 	MOVE.L	D3,-(SP)
+	IFD	HY_SVTEST
+	JSR	SvRd
+	ENDC
 	JSR	-42(A6)			; READ
 	MOVE.L	(SP)+,D3
 	CMP.L	D0,D3

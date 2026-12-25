@@ -331,6 +331,9 @@ Start:	movem.l	d2-d7/a2-a6,-(sp)
 	move.l	cartridge,a0
 	bsr.w	compute_jmp_lst		; write table (Wzonka)
 	bsr.w	HyPatchWrites		; our handlers for the renderer
+	IFD	SGB_GAME		; this cart named in "Super Game Boy Off =" (sgbgame.s)
+	jsr	sgb_gamechk
+	ENDC
 	IFD	HY_GBC			; Game Boy Color: CGB registers (gbc.s), the line renderer
 	move.l	gb_mem_jumps,a0
 	jsr	gbc_install
@@ -1345,6 +1348,9 @@ HyResult:
 	move.l	HyIdleSum,d0
 	bsr.s	.hex8
 	ENDC
+	IFD	HY_TSCHK
+	jsr	HyTsOut
+	ENDC
 	IFD	HY_WYSTAT
 	lea	HyResWy,a0
 	move.l	HyWyDiff,d0
@@ -1504,6 +1510,14 @@ HyPatchWrites:
 	IFD	HY_SAVE128		; 64/128 KB MBC5 battery saves (save128.s)
 	include	"save128.s"
 	ENDC
+	IFD	HY_MENU
+	IFD	HY_SAVEFIX		; battery saves that survive a failed write (savefix.s)
+	include	"savefix.s"
+	ENDC
+	ENDC
+	IFD	HY_RTC			; the MBC3 clock (rtc.s)
+	include	"rtc.s"
+	ENDC
 	IFND	NO_LINEPAL
 	include	"linepal.s"
 	ENDC
@@ -1515,6 +1529,12 @@ HyPatchWrites:
 	ENDC
 	IFD	HY_OBJXPRI		; DMG sprite priority in Juan's renderer (objpri.s)
 	include	"objpri.s"
+	ENDC
+	IFD	HY_PEN0BANK		; colour 0 black, Juan's colours in bank 4 (pen0bank.s)
+	include	"pen0bank.s"
+	ENDC
+	IFD	HY_TSKIP		; the dirty-tile scan only when a tile changed (tskip.s)
+	include	"tskip.s"
 	ENDC
 	include	"wz112.i"		; the Wzonka-Lad 1.12 switches (sound.s has some)
 	IFND	NO_SOUND
@@ -1578,6 +1598,12 @@ HyWzEnd:				; end of the engine state (menu.s keeps a copy)
 	ENDC
 	IFD	SGB_PKT			; Super Game Boy (RTG; 2.3 candidate)
 	include	"sgb.s"
+	ENDC
+	IFD	SGB_GAME		; the Super Game Boy off for named games (22 Dec 2026)
+	IFND	SGB_PKT
+	FAIL	"SGB_GAME needs the Super Game Boy (SGB or SGB_AGA)"
+	ENDC
+	include	"sgbgame.s"
 	ENDC
 	IFD	GBC_RMENU		; 2.1: Bezel and Scanlines in the Options menu (RTG)
 	IFND	GBC_RBEZ
@@ -1689,6 +1715,10 @@ HyResBSum:	dc.b	"00000000"
 	dc.b	" idle="
 HyResIdle:	dc.b	"00000000"
 	ENDC
+	IFD	HY_TSCHK		; tskip.s: pictures, with no mark, that differ; bytes that differ
+	dc.b	" tsk="
+HyResTs:	dc.b	"00000000 00000000 00000000 00000000"
+	ENDC
 	IFD	HY_WYSTAT
 	dc.b	" wyd="
 HyResWy:	dc.b	"00000000 00000000 00000000"	; frames; the first one; WY, start line there
@@ -1781,6 +1811,9 @@ EmbedCartEnd:
 	ENDC
 	IFD	GBC_NAMEFIX		; 2.7 Polish: the Name field as the header has it (own hunk, last)
 	include	"namefix.s"
+	ENDC
+	IFD	HY_SVTEST		; test: menu actions from a script (svtest.s, own hunks)
+	include	"svtest.s"
 	ENDC
 	IFD	HY_A1T			; test: automated test runs (a1t.s, own hunks)
 	include	"a1t.s"

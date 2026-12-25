@@ -38,6 +38,15 @@ on. This community version, released with his consent, keeps his menu
 and his AGA display and runs the games on the Game Boy engine of
 Wzonka-Lad by Ville Helin (GPL-2).
 
+3.1   AGA and AGA 030: the thin light line at the left edge of the
+      picture is gone. AGA 030: each picture is drawn faster. Mono
+      games no longer lose sprites (Quartet). A save that can't be
+      written leaves the old one as it was; Eject asks before it
+      drops an unsaved game. Cartridges with a clock (MBC3): the
+      clock runs, from zero at each Power ON, and 64 KB saves are
+      kept. "Super Game Boy Off = <game>" in AmiGameBoy.config
+      starts that game as a plain Game Boy (Animaniacs, for its
+      music).
 3.0   AGA and AGA 030: overlapping sprites in mono games drawn as on
       a Game Boy (the one further left on top). AGA 030: cartridges
       of up to 8 MB, as AGA and RTG. All three: sound channel 1
@@ -138,8 +147,7 @@ may legally have.
 
 Not supported
 -------------
-Cartridges over 8 MB (AGA 030: over 2 MB), the link cable, the Game
-Boy Camera and Printer.
+Cartridges over 8 MB, the link cable, the Game Boy Camera and Printer.
 Super Game Boy: AGA and RTG, without its own sound; players 3 and 4 in
 its multi-player games read as nothing pressed. AGA 030 refuses colour-only
 cartridges and runs dual-mode ones in mono.

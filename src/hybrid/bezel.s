@@ -61,6 +61,13 @@ HyBezPrefs:
 BEZ_TOP		=27			; rows of the top band (lines $2C-$46)
 BEZ_BOT		=83			; rows of the bottom band (lines $D9-$12B)
 BEZ_BPR		=40			; bytes a row
+	IFD	HY_PEN0BANK		; Juan's colours in bank 4 (pen0bank.s)
+BEZ_BANK	=$01068020
+BEZ_CON4	=$010C8099
+	ELSE
+BEZ_BANK	=$01060020
+BEZ_CON4	=$010C0011
+	ENDC
 
 HyBezOn:
 	lea	DirPlanos,a0		; Juan's plane pointers into PLANO0/1 (CongelaAMIGA
@@ -75,7 +82,7 @@ HyBezOn:
 	move.w	(a2)+,(a1)+
 	addq.w	#2,d0
 	dbra	d1,.col
-	move.l	#$01060020,(a1)+	; bank 0, black border
+	move.l	#BEZ_BANK,(a1)+		; his bank, black border
 	move.l	#$008E2C81,(a1)+	; window $81-$1C1, lines $2C-$46
 	move.l	#$009047C1,(a1)+
 	move.l	#$01E42000,(a1)+	; (DIWHIGH: the stop is line $47, not $147)
@@ -127,7 +134,7 @@ HyBezOn:
 	move.w	BpCon3+2,d0
 	or.w	#$0020,d0		; black border whatever the menu says: the lens
 	move.w	d0,(a1)+
-	move.l	#$010C0011,(a1)+
+	move.l	#BEZ_CON4,(a1)+
 	move.w	#$01FE,d0		; copper no-op
 	move.w	d0,ScrBits
 	move.w	d0,ScrBits+4
@@ -141,7 +148,7 @@ HyBezOn:
 	move.l	#BezBot,d0
 	move.l	#BEZ_BOT*BEZ_BPR,d1
 	bsr.s	.band
-	move.l	#$01060020,(a1)+
+	move.l	#BEZ_BANK,(a1)+
 	move.l	#$01004201,(a1)+
 	rts
 

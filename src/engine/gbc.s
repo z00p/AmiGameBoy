@@ -60,6 +60,10 @@ gbc_install:
 	bne.s	.cgb
 	cmp.b	#$33,$14b(a1)
 	bne.s	.cgb
+	IFD	SGB_GAME		; a cart named in "Super Game Boy Off =": Colour (sgbgame.s)
+	tst.b	sgb_goff
+	bne.s	.cgb
+	ENDC
 	tst.b	sgb_opt
 	bne.w	gbc_dmginst
 .cgb:

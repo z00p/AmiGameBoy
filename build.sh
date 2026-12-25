@@ -109,11 +109,12 @@ if [ "$1" = rel ] || [ "$1" = relahi ] || [ "$1" = snd ]; then  # the 2.0 releas
   wcred=${WCRED-"-DGBC_WIDECRED"}
   wlabel=${WLABEL-"-DGBC_WIDELABEL $wcred"}
   wide=${WIDE-"-DGBC_WIDEMENU $wlabel"}
+  # 3.1 (25 Dec 2026): HY_REL31 on top (titles and About "3.1"); R31= leaves it out (the 3.0 text).
   # 3.0 (21 Dec 2026): HY_REL30 on top (titles and About "3.0"); R30= leaves it out (the 2.9 text).
   # 2.9 (16 Dec 2026): the release is the snd programs with the 2.9 version text (HY_REL29: titles
   # and About). R29= leaves it out: the programs as tested (the Sound Menu 13 Dec builds)
   snd=""; rtgn="RTG${ahi:+ AHI}"
-  if [ "$1" = snd ]; then snd="-DAGB_SOUNDMENU"; ahi="-DHY_AHI $ahi2"; com="$com ${R29--DHY_REL29} ${R30--DHY_REL30}"; fi
+  if [ "$1" = snd ]; then snd="-DAGB_SOUNDMENU"; ahi="-DHY_AHI $ahi2"; com="$com ${R29--DHY_REL29} ${R30--DHY_REL30} ${R31--DHY_REL31}"; fi
   # after 2.9 (20 Dec 2026): DMG sprite priority in Juan's renderer, AGA and AGA 030 (HY_OBJXPRI,
   # src/hybrid/objpri.s, docs/objpri-log.md); OBJX= leaves it out (the 2.9 programs)
   objx=${OBJX-"-DHY_OBJXPRI"}
@@ -123,9 +124,31 @@ if [ "$1" = rel ] || [ "$1" = relahi ] || [ "$1" = snd ]; then  # the 2.0 releas
   # 21 Dec 2026: channel 1 starts as the boot ROM leaves it, on at volume 0 (HY_BOOTCH1, sound.s
   # HySndInit; NR52 $F1, the SGB $F0), all three programs. BOOTCH1= leaves it out
   com="$com ${BOOTCH1--DHY_BOOTCH1}"
+  # tests: DIWF=n the AGA 030 window start fraction (HY_DIWFRAC, 2 in a release); T030="-D..." more
+  # switches for the AGA 030 program only (the Rhythm Land edge tests, 22 Dec 2026)
+  # 22 Dec 2026: "Super Game Boy Off = <game>" config lines start the named games as a plain
+  # Game Boy (SGB_GAME, src/hybrid/sgbgame.s: SNES-side music, Animaniacs), AGA and RTG.
+  # SGBGAME= leaves it out
+  sgbg=${SGBGAME-"-DSGB_GAME"}
+  # 24 Dec 2026 (docs/savefix-log.md), all three programs: HY_SAVEFIX, a failed save never costs the
+  # old one, Eject asks, a failed Insert (src/hybrid/savefix.s); HY_RTC, the MBC3 clock and 64 KB MBC3
+  # saves (rtc.s); HY_CFG8K, AmiGameBoy.config up to 8 KB. SAVEFIX= leaves them out
+  com="$com ${SAVEFIX--DHY_SAVEFIX -DHY_RTC -DHY_CFG8K}"
+  # 24 Dec 2026 (docs/oambug-log.md), all three programs: WZ_OAMBUG, the DMG's sprite memory bug only
+  # while the PPU scans OAM and only on the scanned row, so sprites copied by the CPU in VBlank
+  # stay (it cleared all but two in any mode). OAMBUG= leaves it out
+  com="$com ${OAMBUG--DWZ_OAMBUG}"
+  # 24 Dec 2026 (docs/tskip-log.md), AGA 030 only: HY_TSKIP, the dirty-tile scan reads the marks first and
+  # skips the passes with nothing to redraw (src/hybrid/tskip.s): ~1.3 ms a picture on a 68030/50.
+  # TSKIP= leaves it out
+  tskip=${TSKIP--DHY_TSKIP}
+  # 25 Dec 2026 (docs/edge-log.md), AGA and AGA 030: HY_PEN0BANK, colour 0 black and Juan's colours in
+  # bank 4 (src/hybrid/pen0bank.s), so no light line down the left edge of dark pictures (gone in
+  # z00p's A1200 photo). PEN0= leaves it out
+  pen0=${PEN0--DHY_PEN0BANK}
   if [ "$1" != relahi ]; then
-  VASMDEFS="$com $objx $r8 $srd $wz $sgbaga -DHY_GBC -DGBC_RENDER -DGBC_AGA -DHY_WAVERST -DGBC_STATWR -DGBC_APEN0=0 -DHY_DIWFRAC=2 -DGBC_CCOPT -DGBC_CCDEF -DGBC_CCMENU $snd ${snd:+$ahi}" sh build.sh hymenu "$d/AGA" || exit 1
-  VASMDEFS="$com $objx $r8030 $wz030 -DHY_DIWFRAC=2 $snd" sh build.sh hymenu "$d/AGA 030" || exit 1
+  VASMDEFS="$com $objx $pen0 $r8 $srd $wz $sgbaga ${sgbaga:+$sgbg} -DHY_GBC -DGBC_RENDER -DGBC_AGA -DHY_WAVERST -DGBC_STATWR -DGBC_APEN0=0 -DHY_DIWFRAC=2 -DGBC_CCOPT -DGBC_CCDEF -DGBC_CCMENU $snd ${snd:+$ahi}" sh build.sh hymenu "$d/AGA" || exit 1
+  VASMDEFS="$com $objx $pen0 $r8030 $wz030 $tskip -DHY_DIWFRAC=${DIWF-2} $snd $T030" sh build.sh hymenu "$d/AGA 030" || exit 1
   fi
   # 2.5: the RTG big menu (1920x1080, else 1280x720, else the classic menu); BIGSIZE=720: a 720 test
   big="-DGBC_BIGMENU -DGBC_BIG43 -DGBC_BIGFONT=1 -DGBC_BIGSIZE=${BIGSIZE-1080} -DGBC_BIGLAYOUT -DGBC_BIGHIRES"
@@ -153,7 +176,7 @@ if [ "$1" = rel ] || [ "$1" = relahi ] || [ "$1" = snd ]; then  # the 2.0 releas
   # sound driver's worker). DP28= leaves them out; V28= or WZ= too
   dp=${DP28-"-DHY_DISPPACE=60 -DHY_DPAUTO -DHY_DPFORBID"}
   if [ "${V28-x}" = "" ] || [ "${WZ-x}" = "" ]; then dp=""; fi
-  VASMDEFS="$com $r8 $srd -DHY_GBC -DGBC_RENDER -DGBC_RTG -DGBC_RTGMENU -DGBC_RPTR -DGBC_BLEND -DGBC_RBEZ -DGBC_RSCAN     -DGBC_RBEZON -DHY_WAVERST -DGBC_STATWR -DGBC_RMENU -DGBC_CCOPT -DGBC_CCDEF -DGBC_CCMENU -DSGB -DSGB_P2 $big $joy $fix $wz $scan $v27 $dp $ahi $snd ${snd:+-DGBC_BORDFILL} ${snd:+$wide}" sh build.sh hymenu "$d/$rtgn" || exit 1
+  VASMDEFS="$com $r8 $srd -DHY_GBC -DGBC_RENDER -DGBC_RTG -DGBC_RTGMENU -DGBC_RPTR -DGBC_BLEND -DGBC_RBEZ -DGBC_RSCAN     -DGBC_RBEZON -DHY_WAVERST -DGBC_STATWR -DGBC_RMENU -DGBC_CCOPT -DGBC_CCDEF -DGBC_CCMENU -DSGB -DSGB_P2 $sgbg $big $joy $fix $wz $scan $v27 $dp $ahi $snd ${snd:+-DGBC_BORDFILL} ${snd:+$wide}" sh build.sh hymenu "$d/$rtgn" || exit 1
   exit 0
 fi
 if [ "$1" = hymenu ]; then  # hybrid with Juan's menu, no cartridge inside: sh build.sh hymenu [out]

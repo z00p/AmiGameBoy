@@ -2116,6 +2116,11 @@ next_frame:	bsr.w	push_z80
 		tst.b	mbc3_existence
 		beq.s	no_mbc3_clock
 
+		IFD	HY_RTC
+		jsr	hy_rtc_tick			;AmiGameBoy: real time (hybrid/rtc.s);
+		bra.s	mbc3_clock_done			;the same 100 bytes as the lines below
+		dcb.b	100-8,0
+		ELSE
 		add.b	#1,mbc3_sec
 		cmp.b	#60,mbc3_sec
 		bne.s	mbc3_clock_done
@@ -2139,6 +2144,7 @@ next_frame:	bsr.w	push_z80
 mbc3_clock_no_day_carry:
 		and.w	#%1100000111111111,d7
 		move.w	d7,mbc3_day		
+		ENDC
 
 mbc3_clock_done:
 no_mbc3_clock:	and.b	#%10,irq_status_flags		;clear oam and lyc flag.

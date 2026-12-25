@@ -33,6 +33,9 @@ HyPalPatch:
 	move.l	#hy_w47,$7*4(a1)
 	move.l	#hy_w48,$8*4(a1)
 	move.l	#hy_w49,$9*4(a1)
+	IFD	HY_RTC			; the MBC3 clock's handlers (rtc.s)
+	jmp	hy_rtc_inst
+	ENDC
 	rts
 
 ; ---- $FF48 OBP0, $FF49 OBP1 (as glue.s: d6 = value, d7 = address, a2 = memory)

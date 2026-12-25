@@ -1377,7 +1377,11 @@ bm_hcd7:	incbin	"data/hires_cd32_720.bin"
 bm_dbg:		ds.l	BM_DBGN
 bm_dbgt:	ds.b	BM_DBGN*9
 	ENDC
+	IFD	HY_CFG8K
+BM_BUFSZ	=8192+1
+	ELSE
 BM_BUFSZ	=2048
+	ENDC
 bm_buf:		ds.b	BM_BUFSZ
 	IFD	GBC_BIG43
 	SECTION	bigmchip,BSS_C

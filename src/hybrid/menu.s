@@ -248,6 +248,9 @@ HyAutoStart:
 	ENDC
 	beq.w	.x
 	jsr	PowerON
+	IFD	HY_SVTEST		; test: menu actions from GB:AmiGB.sv (svtest.s)
+	jsr	SvRun
+	ENDC
 	IFD	HY_AHICYC		; test: back to the game after each of the two pauses (hybrid.asm)
 	IFD	HY_AHITRACE
 	moveq	#97,d0		; a
@@ -439,6 +442,9 @@ HyMenuEmul:
 	move.l	cartridge,a0
 	bsr.w	compute_jmp_lst		; write table (Wzonka)
 	bsr.w	HyPatchWrites		; our handlers for the renderer and sound
+	IFD	SGB_GAME		; this cart named in "Super Game Boy Off =" (sgbgame.s)
+	jsr	sgb_gamechk
+	ENDC
 	IFD	HY_GBC			; Game Boy Color: CGB registers (gbc.s; its state was put
 	move.l	gb_mem_jumps,a0		; back by HyMenuRestore), the line renderer, for each
 	jsr	gbc_install		; Power On
@@ -650,8 +656,12 @@ HyBattIn:
 	add.l	d0,a0
 	lea	GBMEM+$a000,a1
 	bsr.s	HyBank
+	IFD	HY_RTC			; the same 6 bytes: a clock register in view again (rtc.s)
+	jmp	hy_rtc_in
+	ELSE
 	movem.l	(sp)+,d0/a0-a1
 	rts
+	ENDC
 HyBank:	move.w	#$2000/4-1,d0		; 8 KB a0 -> a1
 .c:	move.l	(a0)+,(a1)+
 	dbra	d0,.c
@@ -660,7 +670,11 @@ HyBank:	move.w	#$2000/4-1,d0		; 8 KB a0 -> a1
 ; ---- and back: $A000 -> its bank, memory_banks 0-3 -> ERAM0-3 (the menu saves them)
 HyBattOut:
 	movem.l	d0/a0-a1,-(sp)
+	IFD	HY_RTC			; the same 6 bytes: the RAM bank back at $A000 first (rtc.s)
+	jsr	hy_rtc_out
+	ELSE
 	move.l	ram_bank_no,d0
+	ENDC
 	mulu.l	#$2000,d0
 	move.l	memory_banks,a1
 	add.l	d0,a1
@@ -852,6 +866,10 @@ tHyErrType:	dc.b	4,"Unknown cartridge type",0,"Not supported yet",0
 	IFD	GBC_RTG
 tHyErrRtg:	dc.b	4,"No RTG screen",0,"Needs a 16-bit Picasso96 mode",0
 	ENDC
+	IFD	HY_REL31		; the 3.1 release (with HY_REL20 to HY_REL30)
+HyAb0:		dc.b	"AmiGameBoy 3.1 community version",0
+HyAb1:		dc.b	"(25 December 2026)",0
+	ELSE
 	IFD	HY_REL30		; the 3.0 release (with HY_REL20 to HY_REL29)
 HyAb0:		dc.b	"AmiGameBoy 3.0 community version",0
 HyAb1:		dc.b	"(21 December 2026)",0
@@ -914,6 +932,7 @@ HyAb1:		dc.b	"(14 November 2026)",0
 	ENDC
 	ENDC
 	ENDC
+	ENDC
 HyAb2:		dc.b	"Menu and display:",0
 HyAb4:		dc.b	"Game Boy engine (Wzonka-Lad):",0
 	IFD	HY_CREDVH		; Wzonka-Lad is Ville Helin's (GitHub issue #7)
@@ -926,6 +945,13 @@ HyAb7:		dc.b	"Community version: z00p",0
 HyAb8:		dc.b	"GNU GPL v2, no warranty",0
 	IFD	HY_BNAME		; a test build's name in the titles: BUILDNAME= sh build.sh rel
 	include	"bname.i"		; (build/bname.i: HyWTitle, HySTitle "AmiGameBoy <name>")
+	ELSE
+	IFD	HY_REL31
+HyWTitle:	dc.b	"AmiGameBoy 3.1",0
+HySTitle:	dc.b	"AmiGameBoy 3.1"
+	IFND	HY_CREDZ		; (the three authors need the room)
+		dc.b	" community version"
+	ENDC
 	ELSE
 	IFD	HY_REL30
 HyWTitle:	dc.b	"AmiGameBoy 3.0",0
@@ -1010,6 +1036,7 @@ HySTitle:	dc.b	"AmiGameBoy 2.0 community version"
 	ELSE
 HyWTitle:	dc.b	"AmiGameBoy 1.0",0
 HySTitle:	dc.b	"AmiGameBoy 1.0 community version"
+	ENDC
 	ENDC
 	ENDC
 	ENDC

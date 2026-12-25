@@ -60,6 +60,10 @@ sgb_install:
 	st	sgb_rdy
 	tst.b	sgb_opt			; "Super Game Boy = Off": nothing
 	beq.s	.x
+	IFD	SGB_GAME		; nor for a cart named in "Super Game Boy Off =" (sgbgame.s)
+	tst.b	sgb_goff
+	bne.s	.x
+	ENDC
 	move.l	cartridge,a1
 	cmp.b	#3,$146(a1)		; the header asks for it
 	bne.s	.x

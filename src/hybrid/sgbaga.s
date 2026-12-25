@@ -35,6 +35,10 @@
 gbc_sgbmono:
 	tst.b	sgb_opt
 	beq.s	.no
+	IFD	SGB_GAME		; a cart named in "Super Game Boy Off =" (sgbgame.s)
+	tst.b	sgb_goff
+	bne.s	.no
+	ENDC
 	cmp.b	#3,$146(a1)
 	bne.s	.no
 	cmp.b	#$33,$14b(a1)
