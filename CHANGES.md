@@ -1,5 +1,80 @@
 # Changes
 
+## 3.2
+
+AmiGameBoy 3.2, community version: a Game Boy and Game Boy Color emulator for AGA
+Amigas, on the AGA screen or a graphics board. By Juan Antonio Gómez Gálvez
+(AmiGameBoy: menu and display), Ville Helin (Wzonka-Lad: the Game Boy engine)
+and z00p (community version: sound, Game Boy Color, Super Game Boy). Also on
+Aminet: misc/emu/AmiGameBoyCE.lha.
+
+**Battery saves**
+- **Always a whole save on the disk**: the old .sav is kept until the new one is
+  complete. If saving is interrupted (the power goes, a drive drops out), the
+  save is put right the next time you insert the cartridge.
+- **No change missed**: 3.1 could take a changed save for an unchanged one and
+  not offer to write it. This was rare: the same data had to move by exactly
+  128 bytes.
+- **Write-protected saves** are left alone, and a message says the save was not
+  written. 3.1 replaced them.
+- A .sav file keeps its file comment and protection bits.
+
+**Settings file (AmiGameBoy.config)**
+- It is written the same way. Before, a full disk could leave it empty.
+
+**Cartridges**
+- **File size and header disagree**: these cartridges now load by the size of the
+  file. Before, they could show the wrong data or crash.
+- A 512-byte file gives a message. Before, it stopped the machine.
+
+**Picture**
+- **Sprite colours (AGA and AGA 030, mono games)**: right in games that change
+  the colours on nearly every line. Before, sprites lower down the picture could
+  get the wrong ones.
+- **Window layer (AGA and RTG)**: starts on the right line when a game switches
+  the background off for part of the picture.
+- Sprite data copied from the top of the memory map is read from the right place.
+
+**Upgrading from 3.1**: unpack over it. AmiGameBoy.config and the saves are kept.
+
+**Requirements**: as 3.1.
+
+**Known issues** (all as 3.1)
+- Cartridges with a clock: the time isn't saved.
+- AHI on the AGA screen: untested.
+- Menu = 4:3: a dark side shows grey where a requester is over it, until the
+  requester closes.
+- The Super Game Boy's own sound isn't played. A few games have their music
+  only there; the Super Game Boy Off line gives them their Game Boy music.
+
+**Tried on real hardware**: an A1200 with a PiStorm (Emu68, HDMI), with test
+builds of the same code:
+- Saves: an automatic test of all three programs. A game started three times
+  finds its save each time; failed, interrupted and write-protected saves leave
+  the old one whole. RTG also on a hard disk and a network drive.
+- RTG: The Machine and Super Mario Land DX.
+- AGA: Bonk's Revenge and Killer Instinct, in their Super Game Boy colours and
+  borders.
+
+The cartridge and picture fixes were tested in WinUAE with small test cartridges,
+against the Mesen emulator. A real power cut during a save has not been tried.
+
+**Install**: unpack AmiGameBoy-3.2.lha and start AGA, AGA 030 or RTG in the
+AmiGameBoy drawer. ReadMe.txt and AmiGameBoy.guide have the keys, the pad,
+the settings and the saves. No games are included: use cartridge images you
+may legally have.
+
+**Credits**: Juan Antonio Gómez Gálvez (AmiGameBoy: menu and display), Ville
+Helin (Wzonka-Lad: the Game Boy engine) and z00p (community version, sound,
+Game Boy Color, Super Game Boy, big menu, AHI); Multivac (icons and graphics
+in Juan's original), Ventzislav Tzvetkov (later small fixes to Wzonka-Lad),
+Afrotechmods / FAmiga (CD32 pad read).
+
+**Problems**: please open an issue with the game, the program (AGA, AGA 030
+or RTG), the Sound Output, your machine and what you saw.
+
+SHA-256 of AmiGameBoy-3.2.lha: c4c407e69cdaaa1894b53c211c4102a61c42b5a2697fcff2c17c6e537ddad5b2
+
 ## 3.1
 
 AmiGameBoy 3.1, community version: a Game Boy and Game Boy Color emulator for AGA
