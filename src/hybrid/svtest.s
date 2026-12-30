@@ -6,6 +6,8 @@
 ;   X  two different words of it change places                    A  AskSaveBatt (Quit, Insert)
 ;   E  Eject          I  Insert GB:sv2.gb          C  "Colours = Raw" saved to the config (rmenu.s)
 ;   Wn the nth write from now fails, Rn the nth read (n = 1-9; 0: none; one time only)
+;   Nn the nth Rename from now fails, Un that one and all after it
+;   K  the battery RAM empty but for a 5 at $A013                Y  that long word and the one 128 bytes on swap
 ;   Z  the way out saves what is left (else nothing is left for it)
 ;   Pn the next save questions are answered 0 yes, 1 no, 2 cancel   Qn "sure?": 0 yes, 1 no
 ; Log: action, c = cartridge in, d = its memory held, k = BattKbs, s = 1 unsaved changes,
@@ -81,8 +83,32 @@ SvRun:	movem.l	d0-d7/a0-a6,-(sp)
 	jsr	gbc_rmsave
 	movem.l	(sp)+,a4-a5/d7
 	ENDC
-	bra.s	.log
-.7:	cmp.b	#"Z",d7
+	bra.w	.log
+.7:	cmp.b	#"K",d7
+	bne.s	.7a
+	lea	ERAM0,a0
+	move.w	#8192/4-1,d0
+.k:	clr.l	(a0)+
+	dbf	d0,.k
+	move.b	#5,ERAM0+$13
+	bra.w	.log
+.7a:	cmp.b	#"Y",d7
+	bne.s	.7b
+	move.l	ERAM0+$10,d0
+	move.l	ERAM0+$90,ERAM0+$10
+	move.l	d0,ERAM0+$90
+	bra.w	.log
+.7b:	cmp.b	#"N",d7
+	beq.s	.7c
+	cmp.b	#"U",d7
+	bne.s	.7d
+.7c:	move.b	(a5)+,d0
+	sub.b	#"0",d0
+	move.b	d0,SvFailN
+	cmp.b	#"U",d7
+	seq	SvFailU
+	bra.w	.next
+.7d:	cmp.b	#"Z",d7
 	bne.s	.8
 	st	SvKeep
 	bra.w	.next
@@ -211,7 +237,21 @@ SvRd:	tst.b	SvFailR
 	moveq	#0,d3
 .x:	rts
 
+; Rename, or not (d0 = 0): the Nth, and with U those after it
+SvRen:	tst.b	SvFailN
+	beq.s	.y
+	subq.b	#1,SvFailN
+	bne.s	.y
+	tst.b	SvFailU
+	beq.s	.n
+	addq.b	#1,SvFailN
+.n:	moveq	#0,d0
+	rts
+.y:	jmp	-78(a6)			; Rename
+
 	SECTION	svtestd,DATA
+SvFailN: dc.b	0
+SvFailU: dc.b	0
 SvName:	dc.b	"GB:AmiGB.sv",0
 SvLogN:	dc.b	"GB:AmiGB.svlog",0
 SvCart2: dc.b	"GB:sv2.gb",0

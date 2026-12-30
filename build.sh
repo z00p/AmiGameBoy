@@ -109,12 +109,13 @@ if [ "$1" = rel ] || [ "$1" = relahi ] || [ "$1" = snd ]; then  # the 2.0 releas
   wcred=${WCRED-"-DGBC_WIDECRED"}
   wlabel=${WLABEL-"-DGBC_WIDELABEL $wcred"}
   wide=${WIDE-"-DGBC_WIDEMENU $wlabel"}
+  # 3.2 (30 Dec 2026): HY_REL32 on top (titles and About "3.2"); R32= leaves it out (the 3.1 text).
   # 3.1 (25 Dec 2026): HY_REL31 on top (titles and About "3.1"); R31= leaves it out (the 3.0 text).
   # 3.0 (21 Dec 2026): HY_REL30 on top (titles and About "3.0"); R30= leaves it out (the 2.9 text).
   # 2.9 (16 Dec 2026): the release is the snd programs with the 2.9 version text (HY_REL29: titles
   # and About). R29= leaves it out: the programs as tested (the Sound Menu 13 Dec builds)
   snd=""; rtgn="RTG${ahi:+ AHI}"
-  if [ "$1" = snd ]; then snd="-DAGB_SOUNDMENU"; ahi="-DHY_AHI $ahi2"; com="$com ${R29--DHY_REL29} ${R30--DHY_REL30} ${R31--DHY_REL31}"; fi
+  if [ "$1" = snd ]; then snd="-DAGB_SOUNDMENU"; ahi="-DHY_AHI $ahi2"; com="$com ${R29--DHY_REL29} ${R30--DHY_REL30} ${R31--DHY_REL31} ${R32--DHY_REL32}"; fi
   # after 2.9 (20 Dec 2026): DMG sprite priority in Juan's renderer, AGA and AGA 030 (HY_OBJXPRI,
   # src/hybrid/objpri.s, docs/objpri-log.md); OBJX= leaves it out (the 2.9 programs)
   objx=${OBJX-"-DHY_OBJXPRI"}
@@ -142,6 +143,16 @@ if [ "$1" = rel ] || [ "$1" = relahi ] || [ "$1" = snd ]; then  # the 2.0 releas
   # skips the passes with nothing to redraw (src/hybrid/tskip.s): ~1.3 ms a picture on a 68030/50.
   # TSKIP= leaves it out
   tskip=${TSKIP--DHY_TSKIP}
+  # 29 Dec 2026 (docs/review2-log.md), the rest of the 24 Dec review. All three programs: HY_BANKFIX, ROM banks
+  # from the file's size and wrapped as on the cartridge (src/hybrid/bankfix.s); WZ_DMAECHO, sprite DMA from
+  # $F2-$FF. AGA and AGA 030: HY_COPFULL, room in the copper list for every register on every line. RTG
+  # and AGA: GBC_WINOFF, the window's lines count while the BG is off. RTG: HY_RTGFAIL, a screen
+  # that can't be used is closed again. REV2= leaves them all out
+  rev2=${REV2--DHY_BANKFIX -DWZ_DMAECHO -DHY_COPFULL -DGBC_WINOFF -DHY_RTGFAIL}
+  # HY_SAVE2: a .sav or the config is swapped for its new one so that one of them is always there, and
+  # the "unsaved" sum misses nothing (src/hybrid/savesafe.s). SAVE2= leaves it out
+  rev2="$rev2 ${SAVE2--DHY_SAVE2}"
+  com="$com $rev2"
   # 25 Dec 2026 (docs/edge-log.md), AGA and AGA 030: HY_PEN0BANK, colour 0 black and Juan's colours in
   # bank 4 (src/hybrid/pen0bank.s), so no light line down the left edge of dark pictures (gone in
   # z00p's A1200 photo). PEN0= leaves it out

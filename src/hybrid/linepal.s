@@ -63,7 +63,7 @@ HyCoObj:
 	lea	GBPaleta,a1
 	lsr.b	#1,d5
 	bcc.s	.no0
-	cmp.l	#CopperOpts+1024*8-256,a3	; (room left in the copper space)
+	cmp.l	#CopperOpts+COPOPTS-256,a3	; (room left in the copper space)
 	bcc.s	.no0
 	move.b	(TabRasDATA+6.l,d7.w*8),d0
 	bfextu	d0{24:2},d1
@@ -77,7 +77,7 @@ HyCoObj:
 	move.w	(a1,d1.w*2),(a3)+
 .no0:	lsr.b	#1,d5
 	bcc.s	.no1
-	cmp.l	#CopperOpts+1024*8-256,a3
+	cmp.l	#CopperOpts+COPOPTS-256,a3
 	bcc.s	.no1
 	move.b	(TabRasDATA+7.l,d7.w*8),d0
 	bfextu	d0{24:2},d1

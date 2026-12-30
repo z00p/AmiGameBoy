@@ -1,6 +1,6 @@
 # AmiGameBoy
 
-**AmiGameBoy 3.1, community version** (25 December 2026). Download: the LhA archive on the [Releases](https://github.com/z00p/AmiGameBoy/releases) page, or Aminet misc/emu/AmiGameBoyCE.lha.
+**AmiGameBoy 3.2, community version** (30 December 2026). Download: the LhA archive on the [Releases](https://github.com/z00p/AmiGameBoy/releases) page, or Aminet misc/emu/AmiGameBoyCE.lha.
 
 AmiGameBoy is a Game Boy and Game Boy Color emulator for AGA Amigas, in
 68020+ assembly. It plays .gb and .gbc cartridges with sound, battery
@@ -299,7 +299,13 @@ Esc to the menu, then Quit, Insert or Eject, and answer Save. Don't
 switch off or reset from inside a game.
 If the file can't be written (a full or write-protected disk), a message
 says so, the old .sav stays as it was and the cartridge stays in. Make
-room and save again.
+room and save again. A .sav that is protected against writing is left
+alone, with the same message.
+While it saves, the program keeps the old file until the new one is
+complete, under a name like AmiGameBoy.1a2b3c4d.old (.tmp for
+the new one). They are gone again when it is done. If the power went or
+a drive dropped out in that moment, leave them there: the save is put
+right when you next insert the cartridge.
 
 ## The menu
 LCD fade is the choice of palette for mono games: Grey, Green, Blue or
@@ -456,6 +462,10 @@ on AGA and AGA 030, draws faster on AGA 030, shows sprites that went
 missing in some mono games (Quartet), keeps the old save when a new one
 can't be written, runs the clock of cartridges that have one, and can
 switch the Super Game Boy off for single games.
+Version 3.2 makes saving safer still: there is always a whole save on
+the disk, even if saving is interrupted, and write-protected saves and
+the settings file are looked after too. It also loads cartridge files
+whose size and header disagree, and fixes some sprite colours on AGA.
 
 ## Source and building
 

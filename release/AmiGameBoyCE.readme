@@ -38,6 +38,14 @@ on. This community version, released with his consent, keeps his menu
 and his AGA display and runs the games on the Game Boy engine of
 Wzonka-Lad by Ville Helin (GPL-2).
 
+3.2   Safer saves: the old .sav or settings file is kept until the
+      new one is complete, and an interrupted save is put right the
+      next time the cartridge is inserted. A change that 3.1 could
+      miss is always saved. A write-protected .sav is left alone,
+      with a message; a .sav keeps its file comment and protection
+      bits. Cartridge files whose size and header disagree load
+      properly. AGA and AGA 030: right sprite colours in mono games
+      that change them on nearly every line.
 3.1   AGA and AGA 030: the thin light line at the left edge of the
       picture is gone. AGA 030: each picture is drawn faster. Mono
       games no longer lose sprites (Quartet). A save that can't be

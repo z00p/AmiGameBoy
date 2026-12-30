@@ -2382,7 +2382,12 @@ GBSprBuc=(GBSpr1-GBSpr0)
 ; =----------------------------------------<=
 
 ; =----------------------------------------=> Copper Optiones de Linea.
-CopperOpts:	DS.B	1024*8
+	IFD	HY_COPFULL		; 29 Dec 2026 (docs/review2-log.md): every register on every line,
+COPOPTS	=264*145			; 264 bytes each (8 KB: a game with 3 of them ran over what follows)
+	ELSE
+COPOPTS	=1024*8
+	ENDC
+CopperOpts:	DS.B	COPOPTS
 ; =----------------------------------------<=
 
 ; =----------------------------------------<=

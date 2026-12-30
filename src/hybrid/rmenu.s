@@ -317,8 +317,16 @@ gbc_rmsave:
 	move.b	#"=",(a4)+
 	bsr.w	.value
 	move.b	#10,(a4)+
-.write:	move.l	#HyPadCfgName,d1
+.write:
+	IFD	HY_SAVE2		; written beside it, then swapped in (HyCfgPut below; the same 12 bytes)
+	jsr	HyCfgPut
+	bra.s	.x
+	nop
+	nop
+	ELSE
+	move.l	#HyPadCfgName,d1
 	move.l	#1006,d2		; MODE_NEWFILE
+	ENDC
 	jsr	-30(a6)
 	move.l	d0,d4
 	beq.s	.x
@@ -326,6 +334,9 @@ gbc_rmsave:
 	move.l	#gbc_rmout,d2
 	move.l	a4,d3
 	sub.l	d2,d3
+	IFD	HY_SVTEST
+	jsr	SvWr
+	ENDC
 	jsr	-48(a6)			; Write
 	move.l	d4,d1
 	jsr	-36(a6)			; Close
@@ -450,6 +461,57 @@ gbc_rmtest:
 	rts
 	ENDC
 
+	IFD	HY_SAVE2
+	SECTION	hysavefix,CODE
+; ---- gbc_rmsave: gbc_rmout to a4 becomes the config (savesafe.s SfPut); a full disk leaves the old one
+; (3.1 opened the config itself as a new file and did not look at what Write gave back)
+HyCfgPut:
+	movem.l	d0/a0-a1,-(sp)
+	move.l	a4,d0
+	sub.l	#gbc_rmout,d0
+	move.l	d0,HyCfgLen
+	moveq	#-1,d0
+	lea	HyPadCfgName,a0
+	lea	.wr(pc),a1
+	jsr	SfPut
+	movem.l	(sp)+,d0/a0-a1
+	rts
+.wr:	movem.l	d2-d4/a0-a1,-(sp)	; as SfWrite: d1 = name, d2 = mode -> d0 = 1, -1, 0 (d1 the error)
+	jsr	-30(a6)			; Open
+	move.l	d0,d4
+	beq.s	.no
+	move.l	d4,d1
+	move.l	#gbc_rmout,d2
+	move.l	HyCfgLen,d3
+	IFD	HY_SVTEST
+	jsr	SvWr
+	ENDC
+	jsr	-48(a6)			; Write
+	cmp.l	HyCfgLen,d0
+	bne.s	.bad
+	move.l	d4,d1
+	jsr	-36(a6)			; Close
+	tst.l	d0
+	beq.s	.err
+	moveq	#1,d0
+	bra.s	.x
+.bad:	jsr	-132(a6)		; IoErr
+	move.l	d0,d3
+	move.l	d4,d1
+	jsr	-36(a6)
+	move.l	d3,d1
+	moveq	#0,d0
+	bra.s	.x
+.err:	jsr	-132(a6)
+	move.l	d0,d1
+	moveq	#0,d0
+	bra.s	.x
+.no:	moveq	#-1,d0
+.x:	movem.l	(sp)+,d2-d4/a0-a1
+	rts
+	SECTION	gbcrmbss,BSS
+HyCfgLen: ds.l	1
+	ENDC
 	SECTION	gbcrmdata,DATA
 	IFD	HY_RMTEST
 gbc_rmtname:	dc.b	"PROGDIR:AmiGameBoy.rmtest",0

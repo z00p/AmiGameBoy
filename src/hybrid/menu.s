@@ -412,8 +412,15 @@ HyMenuEmul:
 	cmp.w	#9,d0
 	bcs.s	.romok
 	moveq	#8,d0
-.romok:	lea	rom_banks_list,a1
+.romok:
+	IFD	HY_BANKFIX		; the file's banks, not the header's (bankfix.s; the same 14 bytes)
+	move.l	HyBanks1,rom_banks_mask
+	nop
+	nop
+	ELSE
+	lea	rom_banks_list,a1
 	move.l	(a1,d0.w*4),rom_banks_mask
+	ENDC
 	moveq	#0,d0
 	move.b	$149(a0),d0
 	cmp.w	#5,d0
@@ -439,7 +446,11 @@ HyMenuEmul:
 	bsr.w	gg_patch_apply		; ROM images (Wzonka)
 	tst.l	d0
 	bne.w	.nomem
+	IFD	HY_BANKFIX		; the images it does not make, then the same (bankfix.s; 6 bytes)
+	jsr	HyBankImg
+	ELSE
 	move.l	cartridge,a0
+	ENDC
 	bsr.w	compute_jmp_lst		; write table (Wzonka)
 	bsr.w	HyPatchWrites		; our handlers for the renderer and sound
 	IFD	SGB_GAME		; this cart named in "Super Game Boy Off =" (sgbgame.s)
@@ -540,7 +551,11 @@ HyMenuEmul:
 	IFD	GBC_RTG
 .nortg:	clr.l	HyEngSP
 .rtgerr:
+	IFD	HY_RTGFAIL		; what is open closed again, then the same (gbc_rtg.s; 6 bytes)
+	jsr	gbc_rtg_failed
+	ELSE
 	lea	tHyErrRtg,a1
+	ENDC
 	bra.s	.err
 	ENDC
 .nomem:	lea	tErOutOfMem,a1
@@ -758,8 +773,13 @@ HyCartLoad:
 	jsr	HyAlloc
 	move.l	d0,HyFlat
 	beq.s	.x
+	IFD	HY_BANKFIX		; bankfix.s; the same 8 bytes
+	jsr	HyBankLen
+	nop
+	ELSE
 	move.l	HyFlatLen,d0
 	add.l	d0,d0
+	ENDC
 	jsr	HyAlloc
 	move.l	d0,HyRom32
 	beq.s	.x
@@ -782,8 +802,13 @@ HyCartFree:
 	move.l	HyFlatLen,d1
 	jsr	HyFree
 	move.l	HyRom32,d0
+	IFD	HY_BANKFIX
+	move.l	HyRomLen,d1
+	nop
+	ELSE
 	move.l	HyFlatLen,d1
 	add.l	d1,d1
+	ENDC
 	jsr	HyFree
 	clr.l	HyFlat
 	clr.l	HyRom32
@@ -866,6 +891,10 @@ tHyErrType:	dc.b	4,"Unknown cartridge type",0,"Not supported yet",0
 	IFD	GBC_RTG
 tHyErrRtg:	dc.b	4,"No RTG screen",0,"Needs a 16-bit Picasso96 mode",0
 	ENDC
+	IFD	HY_REL32		; the 3.2 release (with HY_REL20 to HY_REL31)
+HyAb0:		dc.b	"AmiGameBoy 3.2 community version",0
+HyAb1:		dc.b	"(30 December 2026)",0
+	ELSE
 	IFD	HY_REL31		; the 3.1 release (with HY_REL20 to HY_REL30)
 HyAb0:		dc.b	"AmiGameBoy 3.1 community version",0
 HyAb1:		dc.b	"(25 December 2026)",0
@@ -933,6 +962,7 @@ HyAb1:		dc.b	"(14 November 2026)",0
 	ENDC
 	ENDC
 	ENDC
+	ENDC
 HyAb2:		dc.b	"Menu and display:",0
 HyAb4:		dc.b	"Game Boy engine (Wzonka-Lad):",0
 	IFD	HY_CREDVH		; Wzonka-Lad is Ville Helin's (GitHub issue #7)
@@ -945,6 +975,13 @@ HyAb7:		dc.b	"Community version: z00p",0
 HyAb8:		dc.b	"GNU GPL v2, no warranty",0
 	IFD	HY_BNAME		; a test build's name in the titles: BUILDNAME= sh build.sh rel
 	include	"bname.i"		; (build/bname.i: HyWTitle, HySTitle "AmiGameBoy <name>")
+	ELSE
+	IFD	HY_REL32
+HyWTitle:	dc.b	"AmiGameBoy 3.2",0
+HySTitle:	dc.b	"AmiGameBoy 3.2"
+	IFND	HY_CREDZ		; (the three authors need the room)
+		dc.b	" community version"
+	ENDC
 	ELSE
 	IFD	HY_REL31
 HyWTitle:	dc.b	"AmiGameBoy 3.1",0
@@ -1036,6 +1073,7 @@ HySTitle:	dc.b	"AmiGameBoy 2.0 community version"
 	ELSE
 HyWTitle:	dc.b	"AmiGameBoy 1.0",0
 HySTitle:	dc.b	"AmiGameBoy 1.0 community version"
+	ENDC
 	ENDC
 	ENDC
 	ENDC

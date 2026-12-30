@@ -446,7 +446,11 @@ gbc_line:
 	moveq	#160/4-1,d0
 .bz:	clr.l	(a4)+
 	dbra	d0,.bz
+	IFD	GBC_WINOFF		; the window's first line and its line count all the same (below; 4 bytes)
+	bra.w	.winoff
+	ELSE
 	bra.w	.nowin
+	ENDC
 .bgon:
 	ENDC
 ; background (always fetched; LCDC bit 0 only takes priority away in CGB mode)
@@ -706,6 +710,22 @@ gbc_line:
 	rts
 
 	IFD	GBC_DMG
+	IFD	GBC_WINOFF
+; ---- a mono line with the BG and window off (LCDC bit 0; 29 Dec 2026, docs/review2-log.md): nothing of the
+; window shows, but it starts at LY = WY and counts its lines, as in Mesen 2. d6 = the line, d7 = LCDC
+.winoff:
+	tst.b	gbc_wintrig
+	bne.s	.wot
+	cmp.b	$4a(a6),d6
+	bne.w	.nowin
+	st	gbc_wintrig
+.wot:	btst	#5,d7
+	beq.w	.nowin
+	cmp.b	#166,$4b(a6)
+	bhi.w	.nowin
+	addq.w	#1,gbc_winline
+	bra.w	.nowin
+	ENDC
 ; ---- mono: the line's objects (gbc_osel, d4.w = 2-10 of them) by X, stable (OAM order on a
 ; tie), as the DMG decides which object's pixel shows. Keeps every register.
 gbc_osort:

@@ -1495,6 +1495,10 @@ MiraCartSize:
 	BFTST	D0{17:15}		; mira mínimo 32Kb
 	BNE.S	NoOkCartCon
 SiOkCartCon:
+	IFD	HY_BANKFIX		; hybrid: and at least one page (hybrid/bankfix.s; the same 16 bytes)
+	JMP	HySizeChk
+	DCB.W	5,$4E71
+	ELSE
 	LSR.L	#8,D0
 	LSR.L	#6,D0
 	IFD	HY_MENU
@@ -1509,6 +1513,7 @@ SiOkCartCon:
 	BGT.S	NoOkCartCon
 	MOVEQ	#-1,D1
 	RTS
+	ENDC
 NoOkCartCon:
 	MOVEQ	#0,D1
 	RTS
@@ -1639,7 +1644,11 @@ ReadBattRut0:
 	BNE.S	ReadBattRut
 	RTS
 ReadBattRut:
+	IFD	HY_SAVE2		; hybrid: the same D1, a save that stopped half-way first (hybrid/savesafe.s)
+	JSR	HySavBack
+	ELSE
 	MOVE.L	#FileNomSav,D1
+	ENDC
 	MOVE.L	#$3ED,D2
 	BSR	OpenFile
 	BEQ	OpenBattError

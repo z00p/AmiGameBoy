@@ -185,6 +185,9 @@ gbc_rtg_open:
 	jsr	-54(a6)			; p96UnlockBitMap (not held across OS calls)
 	move.l	gbc_rfmt,d0
 	bsr.w	gbc_rfmtflags
+	IFD	GBC_RFAILTEST		; test: a format that is none of ours, with the screen open
+	moveq	#-1,d0
+	ENDC
 	tst.w	d0
 	bmi.w	.x
 	move.b	d0,gbc_pixfmt
@@ -643,6 +646,15 @@ gbc_rpace1:				; the beam at the end, the VBL count again
 	ENDC
 
 ; ---- close: OS alive. Keeps every register.
+	IFD	HY_RTGFAIL
+; ---- gbc_rtg_open gave up (menu.s; HY_RTGFAIL, 29 Dec 2026): its screen and libraries, which stayed open, the
+; screen in front of the menu and its message. a1 = the message, as the instruction this call replaces
+gbc_rtg_failed:
+	bsr.s	gbc_rtg_close
+	lea	tHyErrRtg,a1
+	rts
+	ENDC
+
 gbc_rtg_close:
 	movem.l	d0-d1/a0-a1/a6,-(sp)
 	sf	gbc_rtg_on

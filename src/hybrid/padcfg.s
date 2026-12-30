@@ -75,7 +75,11 @@ HyPadCfg:
 	moveq	#-1,d0
 	move.l	d0,pr_WindowPtr(a5)
 	move.l	HyDosBase,a6
+	IFD	HY_SAVE2		; the same d1; a swap that stopped half-way put right first (savesafe.s; 6 bytes)
+	jsr	HyCfgBack
+	ELSE
 	move.l	#HyPadCfgName,d1
+	ENDC
 	move.l	#1005,d2		; MODE_OLDFILE
 	jsr	-30(a6)			; Open
 	move.l	d0,d4

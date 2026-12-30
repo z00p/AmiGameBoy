@@ -37,6 +37,9 @@ HySaveFix:
 .x:	movem.l	(sp)+,d0-d7/a0-a6
 	rts
 
+	IFD	HY_SAVE2
+	include	"savesafe.s"		; SfSave and HyChkOrd again, 29 Dec 2026
+	ELSE
 ; -> d0 = 1 written, 0 not (the old .sav untouched)
 SfSave:	movem.l	d1-d7/a0-a6,-(sp)
 	moveq	#0,d6			; the result
@@ -106,7 +109,11 @@ SfSave:	movem.l	d1-d7/a0-a6,-(sp)
 	move.l	d4,d1
 	jsr	-90(a6)			; UnLock
 	tst.l	d5
+	IFD	HY_SVTEST
+	beq.w	.done			; (further away)
+	ELSE
 	beq.s	.done
+	ENDC
 	bsr.w	SfLen
 	cmp.l	124(a2),d0		; fib_Size
 	bgt.s	.done
@@ -130,7 +137,11 @@ SfSave:	movem.l	d1-d7/a0-a6,-(sp)
 	bra.s	.over
 .ren:	move.l	#SfTmp,d1
 	move.l	#FileNomSav,d2
+	IFD	HY_SVTEST
+	jsr	SvRen
+	ELSE
 	jsr	-78(a6)			; Rename
+	ENDC
 	moveq	#1,d6
 	tst.l	d0
 	bne.s	.done
@@ -150,6 +161,7 @@ SfSave:	movem.l	d1-d7/a0-a6,-(sp)
 
 SfName:	dc.b	"AmiGameBoy.savtmp",0
 	even
+	ENDC
 
 ; ---- d1 = name, d2 = mode, a6 = DOS -> d0 = 1 all written and closed, -1 not opened,
 ; 0 failed (d1 = the DOS error). The banks in cart RAM order, as Juan's file
@@ -265,6 +277,7 @@ HyInsMem:
 	lea	tErOutOfMem,a0
 	jmp	ImpError
 
+	IFND	HY_SAVE2
 ; ---- HyChkX (save128.s, Juan's CalChecksum) in place: d2 = a sum that knows the order
 HyChkOrd:
 	movem.l	d0-d1/d3/a0,-(sp)
@@ -284,6 +297,7 @@ HyChkOrd:
 	dbf	d3,.m
 .x:	movem.l	(sp)+,d0-d1/d3/a0
 	rts
+	ENDC
 
 	SECTION	hysavefixd,DATA
 tErSaveFile:

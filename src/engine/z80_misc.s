@@ -726,9 +726,15 @@ dma_execute:	move.l	a5,-(SP)
 		move.b	d6,(a2,d7.l)			;AmiGameBoy: $FF46 reads back.
 		ENDC
 		and.l	#$ff,d6				;d6 = the address (.B).
+		IFD	WZ_DMAECHO			;AmiGameBoy: $E0-$FF read $C0-$DF, $FE and $FF too
+		cmp.w	#$e0,d6				;($F2-$FF read ROM). The same bytes.
+		bcs.s	dma_start_ok
+		sub.b	#$20,d6
+		ELSE
 		cmp.w	#$f1,d6
 		ble.s	dma_start_ok
 		sub.b	#$f1,d6
+		ENDC
 
 dma_start_ok:
 ;		bchg.b	#1,$bfe001
@@ -904,17 +910,28 @@ mbc1_rom_set:	moveq.l	#0,d7
 		lsl.w	#5,d7
 		or.l	d7,d6
 		and.l	rom_banks_mask,d6
+		IFD	HY_BANKFIX				;AmiGameBoy (hybrid/bankfix.s): every bank has
+		bne.s	mbc1_rom_switch_in_limit			;its pair, bank 0 (a number that wraps) too.
+		move.l	HyZeroPair,d6				;The same bytes.
+		ELSE
 		cmp.w	#1,d6					;bank 1 is in pair 0 (the only pair of a
 		bhi.s	mbc1_rom_switch_in_limit			;32 KB cartridge).
 		moveq.l	#0,d6
+		ENDC
 		bra.s	mbc1_rom_switch_in_limit
 mbc1_plain:
 		ENDC
 		and.l	#$ff,d6
+		IFD	HY_BANKFIX				;AmiGameBoy: wrapped, not counted down.
+		and.l	rom_banks_mask,d6			;The same bytes.
+		bra.s	mbc1_rom_switch_in_limit
+		dcb.w	4,$4e71
+		ELSE
 mbc1_in_16_8:	cmp.l	rom_banks_mask,d6
 		ble.s	mbc1_rom_switch_in_limit
 		sub.l	rom_banks_mask,d6
 		bra.s	mbc1_in_16_8
+		ENDC
 
 mbc1_rom_switch_in_limit:
 
@@ -1055,11 +1072,20 @@ mbc2_ram_protection:
 		rts
 
 		cnop	0,4
-mbc2_rom_switch:and.l	#$ff,d6
+mbc2_rom_switch:
+		IFD	HY_BANKFIX				;AmiGameBoy (hybrid/bankfix.s): four bits, 0
+		and.l	#$f,d6					;selects 1 (pair 0), wrapped. The same bytes.
+		beq.s	mbc2_rom_switch_in_limit
+		and.l	rom_banks_mask,d6
+		bne.s	mbc2_rom_switch_in_limit
+		move.l	HyZeroPair,d6
+		ELSE
+		and.l	#$ff,d6
 		cmp.l	rom_banks_mask,d6
 		ble.s	mbc2_rom_switch_in_limit
 		sub.l	rom_banks_mask,d6
 		bra.s	mbc2_rom_switch
+		ENDC
 
 mbc2_rom_switch_in_limit:
 
@@ -1096,10 +1122,16 @@ mbc5_romb0:	move.b	d6,mbc5_rom_bank0
 		move.l	mbc5_rom_bank,d6
 
 mbc5_romb0_switch:
+		IFD	HY_BANKFIX				;AmiGameBoy: wrapped (hybrid/bankfix.s). The
+		and.l	rom_banks_mask,d6			;same bytes.
+		bra.s	mbc5_romb0_switch_in_limit
+		dcb.w	4,$4e71
+		ELSE
 		cmp.l	rom_banks_mask,d6
 		ble.s	mbc5_romb0_switch_in_limit
 		sub.l	rom_banks_mask,d6
 		bra.s	mbc5_romb0_switch
+		ENDC
 
 mbc5_romb0_switch_in_limit:
 
@@ -1134,10 +1166,16 @@ mbc5_romb1:
 		move.l	mbc5_rom_bank,d6
 
 mbc5_romb1_switch:
+		IFD	HY_BANKFIX				;AmiGameBoy: wrapped (hybrid/bankfix.s). The
+		and.l	rom_banks_mask,d6			;same bytes.
+		bra.s	mbc5_romb1_switch_in_limit
+		dcb.w	4,$4e71
+		ELSE
 		cmp.l	rom_banks_mask,d6
 		ble.s	mbc5_romb1_switch_in_limit
 		sub.l	rom_banks_mask,d6
 		bra.s	mbc5_romb1_switch
+		ENDC
 
 mbc5_romb1_switch_in_limit:
 
@@ -1216,11 +1254,20 @@ mbc5_exit:	rts
 ;««««««««««««««««««««««««««««««««««««««««««««««»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»»
 
 		cnop	0,4
-mbc3_rom_switch:and.l	#$ff,d6
+mbc3_rom_switch:
+		IFD	HY_BANKFIX				;AmiGameBoy (hybrid/bankfix.s): seven bits (eight
+		and.l	HyMbc3Bits,d6				;over 2 MB), 0 selects 1 (pair 0), wrapped.
+		beq.s	mbc3_rom_switch_in_limit			;The same bytes.
+		and.l	rom_banks_mask,d6
+		bne.s	mbc3_rom_switch_in_limit
+		move.l	HyZeroPair,d6
+		ELSE
+		and.l	#$ff,d6
 		cmp.l	rom_banks_mask,d6
 		ble.s	mbc3_rom_switch_in_limit
 		sub.l	rom_banks_mask,d6
 		bra.s	mbc3_rom_switch
+		ENDC
 
 mbc3_rom_switch_in_limit:
 

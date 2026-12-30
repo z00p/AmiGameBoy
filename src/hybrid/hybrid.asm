@@ -1518,6 +1518,9 @@ HyPatchWrites:
 	IFD	HY_RTC			; the MBC3 clock (rtc.s)
 	include	"rtc.s"
 	ENDC
+	IFD	HY_BANKFIX		; ROM banks from the file, wrapped as on the cartridge (bankfix.s)
+	include	"bankfix.s"
+	ENDC
 	IFND	NO_LINEPAL
 	include	"linepal.s"
 	ENDC
