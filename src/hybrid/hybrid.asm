@@ -483,6 +483,15 @@ HyPressTab:
 HyVBL:	btst	#5,$dff01f
 	beq.s	.x
 	addq.l	#1,HyVblN
+	IFD	HY_RTGWATCH		; test: where RTG play sticks (rtgwatch.s)
+	jsr	gbc_wdog
+	ENDC
+	IFD	HY_RTGTHAW		; RTG: the OS's pending software interrupts run each VBL
+	tst.b	gbc_rtg_on
+	beq.s	.nth
+	move.w	#$8004,$dff09c
+.nth:
+	ENDC
 	IFD	HY_AHI			; AHI plays (ahi.s): the OS's software interrupts run each VBL
 	tst.b	AhiPlay
 	beq.s	.nsw
@@ -1598,6 +1607,9 @@ HyWzEnd:				; end of the engine state (menu.s keeps a copy)
 	ENDC
 	IFD	GBC_RTG
 	include	"gbc_rtg.s"
+	IFD	HY_RTGWATCH
+	include	"rtgwatch.s"
+	ENDC
 	ENDC
 	IFD	SGB_PKT			; Super Game Boy (RTG; 2.3 candidate)
 	include	"sgb.s"

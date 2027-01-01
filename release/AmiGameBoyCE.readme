@@ -38,6 +38,9 @@ on. This community version, released with his consent, keeps his menu
 and his AGA display and runs the games on the Game Boy engine of
 Wzonka-Lad by Ville Helin (GPL-2).
 
+3.2.1 RTG: games no longer stop on a blank white picture on a PiStorm
+      with version 2.0 of the Emu68 graphics driver (VideoCore.card).
+      AGA and AGA 030: only the version number is new.
 3.2   Safer saves: the old .sav or settings file is kept until the
       new one is complete, and an interrupted save is put right the
       next time the cartridge is inserted. A change that 3.1 could

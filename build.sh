@@ -109,13 +109,14 @@ if [ "$1" = rel ] || [ "$1" = relahi ] || [ "$1" = snd ]; then  # the 2.0 releas
   wcred=${WCRED-"-DGBC_WIDECRED"}
   wlabel=${WLABEL-"-DGBC_WIDELABEL $wcred"}
   wide=${WIDE-"-DGBC_WIDEMENU $wlabel"}
+  # 3.2.1 (1 Jan 2027): HY_REL321 on top (titles and About "3.2.1"); R321= leaves it out (the 3.2 text).
   # 3.2 (30 Dec 2026): HY_REL32 on top (titles and About "3.2"); R32= leaves it out (the 3.1 text).
   # 3.1 (25 Dec 2026): HY_REL31 on top (titles and About "3.1"); R31= leaves it out (the 3.0 text).
   # 3.0 (21 Dec 2026): HY_REL30 on top (titles and About "3.0"); R30= leaves it out (the 2.9 text).
   # 2.9 (16 Dec 2026): the release is the snd programs with the 2.9 version text (HY_REL29: titles
   # and About). R29= leaves it out: the programs as tested (the Sound Menu 13 Dec builds)
   snd=""; rtgn="RTG${ahi:+ AHI}"
-  if [ "$1" = snd ]; then snd="-DAGB_SOUNDMENU"; ahi="-DHY_AHI $ahi2"; com="$com ${R29--DHY_REL29} ${R30--DHY_REL30} ${R31--DHY_REL31} ${R32--DHY_REL32}"; fi
+  if [ "$1" = snd ]; then snd="-DAGB_SOUNDMENU"; ahi="-DHY_AHI $ahi2"; com="$com ${R29--DHY_REL29} ${R30--DHY_REL30} ${R31--DHY_REL31} ${R32--DHY_REL32} ${R321--DHY_REL321}"; fi
   # after 2.9 (20 Dec 2026): DMG sprite priority in Juan's renderer, AGA and AGA 030 (HY_OBJXPRI,
   # src/hybrid/objpri.s, docs/objpri-log.md); OBJX= leaves it out (the 2.9 programs)
   objx=${OBJX-"-DHY_OBJXPRI"}
@@ -187,7 +188,11 @@ if [ "$1" = rel ] || [ "$1" = relahi ] || [ "$1" = snd ]; then  # the 2.0 releas
   # sound driver's worker). DP28= leaves them out; V28= or WZ= too
   dp=${DP28-"-DHY_DISPPACE=60 -DHY_DPAUTO -DHY_DPFORBID"}
   if [ "${V28-x}" = "" ] || [ "${WZ-x}" = "" ]; then dp=""; fi
-  VASMDEFS="$com $r8 $srd -DHY_GBC -DGBC_RENDER -DGBC_RTG -DGBC_RTGMENU -DGBC_RPTR -DGBC_BLEND -DGBC_RBEZ -DGBC_RSCAN     -DGBC_RBEZON -DHY_WAVERST -DGBC_STATWR -DGBC_RMENU -DGBC_CCOPT -DGBC_CCDEF -DGBC_CCMENU -DSGB -DSGB_P2 $sgbg $big $joy $fix $wz $scan $v27 $dp $ahi $snd ${snd:+-DGBC_BORDFILL} ${snd:+$wide}" sh build.sh hymenu "$d/$rtgn" || exit 1
+  # 3.2.1 (1 Jan 2027), RTG: HY_RTGTHAW, the OS's level 6 and software interrupts stay on in play, so a graphics driver's
+  # refresh interrupt is answered (VideoCore.card 2.0: 3.2 stopped on its first picture). THAW= leaves it out
+  thaw=${THAW--DHY_RTGTHAW}
+  # tests, RTG only: RTGX="-D..." more switches (HY_RTGWATCH=1|2, where a stuck game sticks, src/hybrid/rtgwatch.s)
+  VASMDEFS="$com $r8 $srd -DHY_GBC -DGBC_RENDER -DGBC_RTG -DGBC_RTGMENU -DGBC_RPTR -DGBC_BLEND -DGBC_RBEZ -DGBC_RSCAN     -DGBC_RBEZON -DHY_WAVERST -DGBC_STATWR -DGBC_RMENU -DGBC_CCOPT -DGBC_CCDEF -DGBC_CCMENU -DSGB -DSGB_P2 $sgbg $big $joy $fix $wz $scan $v27 $dp $thaw $ahi $snd ${snd:+-DGBC_BORDFILL} ${snd:+$wide} $RTGX" sh build.sh hymenu "$d/$rtgn" || exit 1
   exit 0
 fi
 if [ "$1" = hymenu ]; then  # hybrid with Juan's menu, no cartridge inside: sh build.sh hymenu [out]

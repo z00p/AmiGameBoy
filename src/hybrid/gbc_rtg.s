@@ -467,6 +467,10 @@ gbc_rtg_show:
 	beq.s	.f0
 	move.w	gbc_rh,d0
 .f0:	move.w	d0,10(a1)		; ri_RyOffset
+	IFD	HY_RTGWATCH
+	move.w	#1,d0
+	jsr	gbc_wdst
+	ENDC
 	IFD	HY_DPFORBID		; test: no task switch in the flip's busy-wait (the HDMI sound
 	move.l	a0,-(sp)		; driver's worker, priority 5, would take the CPU across the blank)
 	move.l	4.w,a6
@@ -475,9 +479,17 @@ gbc_rtg_show:
 	ENDC
 	move.l	gbc_rgfx,a6
 	jsr	-588(a6)		; ScrollVPort
+	IFD	HY_RTGWATCH
+	move.w	#2,d0
+	jsr	gbc_wdst
+	ENDC
 	IFD	HY_DPFORBID
 	move.l	4.w,a6
 	jsr	-138(a6)		; Permit (the worker runs now)
+	ENDC
+	IFD	HY_RTGWATCH
+	move.w	#3,d0
+	jsr	gbc_wdst
 	ENDC
 	eor.b	#1,gbc_rhid		; the other one next
 .nf:

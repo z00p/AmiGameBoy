@@ -1,6 +1,6 @@
 # AmiGameBoy
 
-**AmiGameBoy 3.2, community version** (30 December 2026). Download: the LhA archive on the [Releases](https://github.com/z00p/AmiGameBoy/releases) page, or Aminet misc/emu/AmiGameBoyCE.lha.
+**AmiGameBoy 3.2.1, community version** (1 January 2027). Download: the LhA archive on the [Releases](https://github.com/z00p/AmiGameBoy/releases) page, or Aminet misc/emu/AmiGameBoyCE.lha.
 
 AmiGameBoy is a Game Boy and Game Boy Color emulator for AGA Amigas, in
 68020+ assembly. It plays .gb and .gbc cartridges with sound, battery
@@ -466,6 +466,8 @@ Version 3.2 makes saving safer still: there is always a whole save on
 the disk, even if saving is interrupted, and write-protected saves and
 the settings file are looked after too. It also loads cartridge files
 whose size and header disagree, and fixes some sprite colours on AGA.
+Version 3.2.1 fixes RTG games that stopped on a blank white picture on a
+PiStorm with version 2.0 of the Emu68 graphics driver (VideoCore.card).
 
 ## Source and building
 

@@ -749,7 +749,12 @@ AhiFallBack:
 	IFNE	AutoExit
 	bsr.w	AhiSnap
 	ENDC
+	IFD	HY_RTGTHAW		; (RTG: EXTER and SOFTINT stay on)
+	tst.b	gbc_rtg_on
+	bne.s	.keep
+	ENDC
 	jsr	StFreeze
+.keep:
 	sf	AhiPlay
 	st	AhiGone
 	move.b	#AHI_N_GONE,AhiNote
