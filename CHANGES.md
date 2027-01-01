@@ -1,5 +1,36 @@
 # Changes
 
+## 3.2.1
+
+AmiGameBoy 3.2.1, community version: a Game Boy and Game Boy Color emulator for AGA Amigas, on the AGA screen or a graphics board. By Juan Antonio Gómez Gálvez (AmiGameBoy: menu and display), Ville Helin (Wzonka-Lad: the Game Boy engine) and z00p (community version: sound, Game Boy Color, Super Game Boy). Also on Aminet: misc/emu/AmiGameBoyCE.lha.
+
+**RTG on a PiStorm**
+- **Blank white picture fixed**: with version 2.0 of the Emu68 graphics driver (VideoCore.card), RTG games stopped on a white picture and the Amiga had to be reset. They now play.
+- **Cause**: the new driver uses an interrupt at each screen refresh. AmiGameBoy switched that interrupt off while a game was running. RTG now leaves it on.
+- **3.2 and older**: these stop with the new driver unless INTERRUPT=NO is set as a ToolType of DEVS:Monitors/VideoCore. 3.2.1 doesn't need it.
+
+**AGA and AGA 030**: only the version number and dates have changed.
+
+**Upgrading from 3.2**: unpack over it. AmiGameBoy.config and the saves are kept.
+
+**Requirements**: as 3.2.
+
+**Known issues** (all as 3.2)
+- Cartridges with a clock: the time isn't saved.
+- AHI on the AGA screen: untested.
+- Menu = 4:3: a dark side shows grey where a requester is over it, until the requester closes.
+- The Super Game Boy's own sound isn't played. A few games have their music only there; the Super Game Boy Off line gives them their Game Boy music.
+
+**Tried on real hardware**: an A1200 with a PiStorm (Emu68 26.0, VideoCore.card 2.0, Picasso96 3.7.0, HDMI), with a test build of the same fix. Infinity and Mario Tennis, which both stopped in 3.2, now play. Other graphics boards have not been tried with this version.
+
+**Install**: unpack AmiGameBoy-3.2.1.lha and start AGA, AGA 030 or RTG in the AmiGameBoy drawer. ReadMe.txt and AmiGameBoy.guide have the keys, the pad, the settings and the saves. No games are included: use cartridge images you may legally have.
+
+**Credits**: Juan Antonio Gómez Gálvez (AmiGameBoy: menu and display), Ville Helin (Wzonka-Lad: the Game Boy engine) and z00p (community version, sound, Game Boy Color, Super Game Boy, big menu, AHI); Multivac (icons and graphics in Juan's original), Ventzislav Tzvetkov (later small fixes to Wzonka-Lad), Afrotechmods / FAmiga (CD32 pad read).
+
+**Problems**: please open an issue with the game, the program (AGA, AGA 030 or RTG), the Sound Output, your machine and what you saw.
+
+SHA-256 of AmiGameBoy-3.2.1.lha: 34d85c26348d66683e760c1400da03ff5eb20492da7aacf476cbb782c34e054d
+
 ## 3.2
 
 AmiGameBoy 3.2, community version: a Game Boy and Game Boy Color emulator for AGA
